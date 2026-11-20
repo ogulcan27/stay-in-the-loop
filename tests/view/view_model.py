@@ -108,6 +108,12 @@ class Protocol:
                             "one_per_target": bool(re.search(r"^- Hedef başına en fazla bir capsule", rec, re.M)),
                             "edge_id_order": all(s in rec for s in ("`edge_id` sırasıyla birer `used` satırıdır",
                                                                      "Capsule'lar ilk edge'lerinin `edge_id` sırasıyla durur"))}
+        ev = sm.section(p, "### 6.7 Source event references")
+        er = {r[0]: TICK.findall(r[1])[0] for r in sm.tables(ev)[0]}
+        self.event_ref = {"reference": re.compile(r"\b" + re.escape(er["reference"]).replace("<NN>", r"(\d+)") + r"\b", re.I),
+                          "pass": re.compile(re.escape(er["pass"]).replace("<learning\\-pass\\-id>", "([^/]+)")),
+                          "event_id": er["event_id"], "link": er["link"],
+                          "single_owner": bool(re.search(r"^- Link yalnız tam bir owner node varsa", ev, re.M))}
         heading = lambda c: TICK.findall(c)[0].lstrip("# ") if "`" in c else None  # noqa: E731
         mapping = sm.tables(sm.section(p, "### 6.2 Artifact mapping"))
         self.artifact_map = {r[0]: {"LIGHT": heading(r[1]), "FULL": heading(r[2])} for r in mapping[0]}
@@ -531,6 +537,34 @@ class View:
         body = "\n".join(out)
         return "#### Recall\n\n" + (callout(self.P.callout["Recall"], body) if "Recall" in self.P.callout else body)
 
+    def event_links(self, S, body, path):
+        """09 §6.7: (body with each `event NN` linked to its single owner's KN section, [(reference, outcome)]).
+        Outcome LINKED, MISSING (no owner, no section or no pass in the path) or AMBIGUOUS; unlinked text is unchanged."""
+        E = self.P.event_ref
+        lp = E["pass"].search(path)
+        eligible = {n["node_id"] for n in self.kn_nodes(S)}
+        rx = re.compile(r"(?P<skip>(?s:(?P<fence>`{3,}|~{3,}).*?(?P=fence))"      # ``` or ~~~ fenced block
+                        r"|(?P<tick>`+)[^\n]*?(?<!`)(?P=tick)(?!`)"                # code span, any backtick run
+                        r"|(?:\A|(?<=\n\n))(?: {4}|\t)[^\n]*(?:\n(?: {4}|\t)[^\n]*)*"  # indented code block
+                        r"|\[[^\]\n]*\]\([^)\n]*\))|" + E["reference"].pattern, re.I)
+        seen = []
+
+        def sub(m):
+            if m.group("skip"):
+                return m.group(0)
+            eid = E["event_id"].replace("<learning-pass-id>", lp.group(1)).replace("<NN>", m.groups()[-1]) if lp else None
+            owners = [n["node_id"] for n in S["nodes"] if eid and eid in [x.strip() for x in n["source_event_ids"].split(";")]]
+            if len(owners) > 1 and E["single_owner"]:
+                seen.append((m.group(0), "AMBIGUOUS"))
+                return m.group(0)
+            if not owners or owners[0] not in eligible:
+                seen.append((m.group(0), "MISSING"))
+                return m.group(0)
+            seen.append((m.group(0), "LINKED"))
+            return E["link"].replace("<reference>", m.group(0)).replace("kn-xxxxxxxx", owners[0].lower())
+
+        return rx.sub(sub, body), seen
+
     def short_part(self, part):
         return short_part(part)
 
@@ -562,7 +596,7 @@ class View:
         rc = self.recall(S, node)
         out += ["", self.relations(S, node)] + (["", rc] if rc else []) + ["", self.learning_path(shown)]
         for part in shown:
-            body = parts[part][0]
+            body = self.event_links(S, *parts[part])[0]
             if self.short_part(part) in self.P.collapsed:
                 out += ["", "<details>", f"<summary><strong>{part}</strong></summary>", "", shift(body, 1), "", "</details>"]
             else:

@@ -5,6 +5,7 @@ Temporary git projects get real Human Sync state from the sync model (08); graph
 written in their template formats. The view is built, patched, read and checked by the view model (09).
 """
 import atexit
+import copy
 import hashlib
 import re
 import shutil
@@ -2084,5 +2085,60 @@ check("Z V-27 repair rewrites exactly the located sections; == rebuild",
       (z_found, z_res, sorted(k for k, b in blocks(vtext(pz)).items() if b != z_pre[k]), vtext(pz) == zt),
       ([("V-27", "WARNING")], "REPAIRED", [k2, k3], True))
 check("Z authoritative sources unchanged by every check and repair", vz.sources() == zS, True)
+
+# Test AA - source event reference links (09 §6.7; CLS-14 / VIS-10 F-4)
+A1, A2, A3, A4, A5, A6 = (f"KN-0000ee0{i}" for i in range(1, 7))
+AA_L1 = ("Ayrıntı event 02'dedir. Yine Event 02. Çift sahip event 03. Section'sız event 04. Sahipsiz event 07.\n\n"
+         "Kod `event 02` ve [event 02](#project-home) değişmez.")
+AA_L2 = "```text\nadım → event 02\n```\n\nAkış (event 02)."
+AA_NODES = [node(ROOT_U, "Project Root", "ROOT"),
+            cnode(A1, "Leakage Lesson", depth="L1; L2", events="LE-LP-20261028-01-01"),
+            node(A2, "Split Lesson", "CONCEPT", ROOT_U, "L1", arts=LIGHT_X, events="LE-LP-20261028-01-02"),
+            node(A3, "Twin One", "CONCEPT", ROOT_U, "L1", arts=LIGHT_X, events="LE-LP-20261028-01-03"),
+            node(A4, "Twin Two", "CONCEPT", ROOT_U, "L1", arts=LIGHT_X, events="LE-LP-20261028-01-03"),
+            node(A5, "Debt Only", "CONCEPT", ROOT_U, "-", status="DEBT", events="LE-LP-20261028-01-04"),
+            node(A6, "Other Pass", "CONCEPT", ROOT_U, "L1", arts=LIGHT_X, events="LE-LP-20261028-02-02")]
+paa = project("paa", steps=1)
+light(paa, LIGHT_A, "x", dict(L_LIGHT, **{"L1 — Simple Explanation": AA_L1, "L2 — Mechanism": AA_L2}))
+light(paa, LIGHT_X, "Pipeline", X_LIGHT)
+write_graph(paa, 1, AA_NODES, [])
+vaa = View(P, paa.root)
+vaa.update([])
+aat = vtext(paa)
+aa1 = blocks(aat)[f"KN:{A1}"]
+aaS = vaa.sources()
+AA_LINK = re.compile(r"\[([Ee]vent \d+)\]\(#kn-[0-9a-f]{8}\)")
+a2 = f"(#{A2.lower()})"
+check("AA unique owner with a section: reference linked to the owner's KN section, suffix outside the link, case kept",
+      (f"Ayrıntı [event 02]{a2}'dedir." in aa1, f"Yine [Event 02]{a2}." in aa1, f"Akış ([event 02]{a2})." in aa1), (True, True, True))
+check("AA pass taken from the artifact path: event 02 never resolves to the same number in another pass", f"(#{A6.lower()})" in aa1, False)
+check("AA ambiguous (two owners), no section (DEBT) and no owner: text unchanged, no link",
+      ("Çift sahip event 03." in aa1, "Section'sız event 04." in aa1, "Sahipsiz event 07." in aa1,
+       any(f"(#{x.lower()})" in aa1 for x in (A3, A4, A5))), (True, True, True, False))
+check("AA code span, code block and existing link unchanged",
+      ("Kod `event 02` ve [event 02](#project-home) değişmez." in aa1, "adım → event 02\n" in aa1), (True, True))
+aa_out = vaa.event_links(aaS, AA_L1, LIGHT_A)
+check("AA outcomes per reference (code span and existing link not references)",
+      aa_out[1], [("event 02", "LINKED"), ("Event 02", "LINKED"), ("event 03", "AMBIGUOUS"), ("event 04", "MISSING"), ("event 07", "MISSING")])
+check("AA artifact path without a pass: every reference MISSING, text unchanged",
+      vaa.event_links(aaS, AA_L1, "docs/learning/other/LIGHT_ULA.md"), (AA_L1, [(r, "MISSING") for r in ("event 02", "Event 02", "event 03", "event 04", "event 07")]))
+aa_off = copy.copy(P)
+aa_off.event_ref = dict(P.event_ref, reference=re.compile(r"(?!)()"))
+check("AA visible text preserved: unwrapping event links gives exactly the view rendered without §6.7",
+      (AA_LINK.sub(r"\1", aat) == View(aa_off, paa.root).rebuild(), len(AA_LINK.findall(aat))), (True, 3))
+check("AA deterministic: rebuild twice byte-identical and == the written view", (vaa.rebuild() == vaa.rebuild(), vaa.rebuild() == aat), (True, True))
+check("AA view clean: no integrity finding, no broken link", (vaa.diagnose(aat), vaa.broken_links(aat, View.spans(aat))), ([], []))
+check("AA event link to a missing anchor -> V-01 located at the concept",
+      [x for x in [(c, w) for c, _, w in vaa.diagnose(aat.replace(f"[event 02]{a2}'dedir", "[event 02](#kn-0000beef)'dedir"))] if x[0] == "V-01"],
+      [("V-01", f"KN:{A1} -> #kn-0000beef")])
+AA_CODE = ("Çift ``a `b` event 02`` ve ``event 02``.\n~~~text\nevent 02\n~~~\nevent 02 tilde sonrası.\n\n"
+           "    event 02 girinti\n    ve event 02\nevent 02 girinti sonrası.\n```text\nevent 02\n```\nevent 02 fence sonrası.\n\n    event 02 tek satır\nevent 02 tek satır sonrası.")
+aa_code = vaa.event_links(aaS, AA_CODE, LIGHT_A)
+check("AA double-backtick span, ~~~ fence and indented code block unchanged",
+      ("Çift ``a `b` event 02`` ve ``event 02``.\n~~~text\nevent 02\n~~~\n" in aa_code[0],
+       "\n\n    event 02 girinti\n    ve event 02\n" in aa_code[0], "```text\nevent 02\n```\n" in aa_code[0]), (True, True, True))
+check("AA reference right after a ~~~ fence, an indented block and a ``` fence still linked",
+      aa_code, (AA_CODE.replace("\nevent 02 ", f"\n[event 02]{a2} "), [("event 02", "LINKED")] * 4))
+check("AA authoritative sources and artifacts unchanged", (vaa.sources() == aaS, "event 02'dedir" in (paa.root / LIGHT_A).read_text(encoding="utf-8")), (True, True))
 
 report(RESULTS)

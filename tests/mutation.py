@@ -241,6 +241,14 @@ MUTATIONS = [
      [("templates/KNOWLEDGE_VIEW_TEMPLATE.md", r"^<details>\n<summary><strong>Retrieval</strong></summary>\n\n</details>\n", "#### Retrieval\n")], ["view"]),
     ("VIS-M69", "07 V-27 removed (drifted Learning Path / local map / Also part of / Learning depth accepted)", [(R07, r"^\| V-27 \|.*\n", "")], ["view"]),
     ("VIS-M70", "07 V-04 removed (deleted concept anchor accepted)", [(R07, r"^\| V-04 \|.*\n", "")], ["view"]),
+    ("EVT-M1", "09 §6.7 single-owner rule removed (ambiguous event reference linked)",
+     [(R09, r"^- Link yalnız tam bir owner node varsa.*\n", "")], ["view"]),
+    ("EVT-M2", "09 §6.7 event_id ignores the pass (event NN resolved without its learning pass)",
+     [(R09, r"^\| event_id \| `LE-<learning-pass-id>-<NN>` \|$", "| event_id | `LE-<NN>` |")], ["view"]),
+    ("EVT-M3", "09 §6.7 pass read from the wrong path part (every reference unresolved)",
+     [(R09, r"^\| pass \| `passes/<learning-pass-id>/ula/` \|$", "| pass | `<learning-pass-id>/` |")], ["view"]),
+    ("EVT-M4", "09 §6.7 link text replaced (visible reference wording changed)",
+     [(R09, r"^\| link \| `\[<reference>\]\(#kn-xxxxxxxx\)` \|$", "| link | `[source](#kn-xxxxxxxx)` |")], ["view"]),
 ]
 
 

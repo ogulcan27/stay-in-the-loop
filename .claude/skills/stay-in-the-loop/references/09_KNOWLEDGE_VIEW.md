@@ -354,7 +354,7 @@ KN section kavramın **Concept Home View**'udur: okuyucuyu ders derinliğinden �
 
 - Kaynak artifact = node `source_artifacts`. Her part için listede en son, o part'ı dolu taşıyan artifact kullanılır.
 - Yalnız `COMPLETE` artifact projekte edilir. Taslak, `NEEDS_REVISION` veya superseded artifact projekte edilmez.
-- İçerik aynen kopyalanır. Yalnız HTML comment'ler çıkar ve heading'ler kaydırılır: artifact part heading'i `####` olur, alt heading'ler buna göre iner (en fazla `######`).
+- İçerik aynen kopyalanır (§6.7 event link'i hariç). Yalnız HTML comment'ler çıkar ve heading'ler kaydırılır: artifact part heading'i `####` olur, alt heading'ler buna göre iner (en fazla `######`).
 - Part boşsa (yalnız comment veya boşluk) gösterilmez.
 
 Block-structured Full `CONTENT.md` (birden fazla block tek dosyada; `# LOCAL MAP — …`: `ula/CONTENT_BUILDER.md` §31):
@@ -452,6 +452,26 @@ Kavram daha önce okunan bir kavramı kullanıyorsa okuyucu o bölüme dönmeden
 - Metin yalnız stored alanlardır. ULA metni, özet veya açıklama eklenmez. `Used here` edge `meaning`'idir; tam ders açıklaması iddiası taşımaz.
 - Part gövdesi tek `NOTE` callout'udur (§14). Capsule satırları callout içinde, yukarıdaki biçimle durur.
 - Capsule yoksa part yazılmaz. Capsule açık durur. Sayı sınırı yoktur.
+
+### 6.7 Source event references
+
+Artifact metni başka bir event'e numarasıyla işaret ediyorsa (`event 03`) okuyucu o event'in kavramına tek tıkla gider.
+
+| rule | value |
+|---|---|
+| reference | `event <NN>` |
+| pass | `passes/<learning-pass-id>/ula/` |
+| event_id | `LE-<learning-pass-id>-<NN>` |
+| link | `[<reference>](#kn-xxxxxxxx)` |
+
+- Yalnız §6.2 ile kopyalanan artifact part gövdelerinde uygulanır. Büyük/küçük harf fark etmez (`Event 01`).
+- `<learning-pass-id>` gövdeyi veren artifact path'inden okunur (`06` ULA ARTIFACT). `event_id` `03` §9.1 biçimidir.
+- Owner = `source_event_ids` içinde bu `event_id` olan graph node'u.
+- Link yalnız tam bir owner node varsa ve owner'ın KN section'ı varsa yazılır.
+- Owner yoksa, birden fazla owner varsa veya path pass taşımıyorsa metin aynen kalır. Event veya kavram uydurulmaz.
+- Görünen metin değişmez: link metni referansın kendisidir, ek (`'tedir`) link dışında kalır.
+- Code span, code block ve mevcut link içindeki referans değişmez.
+- Bu §6.2 "aynen kopyalanır" kuralının tek istisnasıdır. Artifact değişmez.
 
 ---
 
