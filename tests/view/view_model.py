@@ -468,12 +468,12 @@ class View:
         return prev, nxt
 
     def navigation(self, S, node):
-        """09 §6.3: breadcrumb (Home → Map → parent_id chain), conceptual parent, reading order."""
+        """09 §6.3: breadcrumb (Home → Map → parent_id chain; the crumb before the node is the conceptual parent), reading order."""
         chain = self.chain(S, node)
         home = f"[Project Home]({self.P.href(self.P.heading['INDEX'])})"
         kmap = f"[Knowledge Map]({self.P.href(self.P.heading['MAP'])})"
         crumbs = [home, kmap] + [self.link(S, n) if n is not node else f"**{n['canonical_name']}**" for n in chain]
-        out = [" → ".join(crumbs), "", f"Parent: {self.link(S, chain[-2]) if len(chain) > 1 else 'Yok.'}"]
+        out = [" → ".join(crumbs)]
         prev, nxt = self.reading_order(S, node)
         sides = [f"{side}: " + ", ".join(self.link(S, n) for n in ns) for side, ns in (("Previous", prev), ("Next", nxt)) if ns]
         if sides:

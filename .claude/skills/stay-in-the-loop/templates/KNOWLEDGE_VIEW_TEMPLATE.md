@@ -120,8 +120,6 @@ Not yet synced: <label>, <label>
 
 [Project Home](#project-home) → [Knowledge Map](#knowledge-map) → <ROOT> → <parent> → **<canonical_name>**
 
-Parent: <[parent](#kn-xxxxxxxx); parent_id yoksa Yok.>
-
 Reading order — Previous: <NEXT kaynağı> · Next: <NEXT hedefi; NEXT yoksa satır yok>
 
 Also part of: <secondary PART_OF; yoksa satır yok>

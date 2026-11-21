@@ -249,6 +249,10 @@ MUTATIONS = [
      [(R09, r"^\| pass \| `passes/<learning-pass-id>/ula/` \|$", "| pass | `<learning-pass-id>/` |")], ["view"]),
     ("EVT-M4", "09 §6.7 link text replaced (visible reference wording changed)",
      [(R09, r"^\| link \| `\[<reference>\]\(#kn-xxxxxxxx\)` \|$", "| link | `[source](#kn-xxxxxxxx)` |")], ["view"]),
+    ("NAV-M1", "09 §6.3 separate Parent line back before L0 (breadcrumb parent duplicated)",
+     [(R09, r"^(Reading order — Previous: <node> · Next: <node>)$", r"Parent: <parent>\n\n\1")], ["view"]),
+    ("NAV-M2", "template Where am I? keeps a separate Parent line (template drifts from 09 §6.3)",
+     [("templates/KNOWLEDGE_VIEW_TEMPLATE.md", r"^(Reading order — Previous: <NEXT kaynağı>.*)$", r"Parent: <[parent](#kn-xxxxxxxx)>\n\n\1")], ["view"]),
 ]
 
 

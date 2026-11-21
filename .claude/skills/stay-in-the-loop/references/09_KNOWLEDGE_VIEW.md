@@ -380,9 +380,7 @@ Block-structured Full `CONTENT.md` (birden fazla block tek dosyada; `# LOCAL MAP
 Where am I? part'ı navigation satırları ile başlar:
 
 ```text
-[Project Home](#project-home) → [Knowledge Map](#knowledge-map) → ROOT → … → **<node>**
-
-Parent: <parent>
+[Project Home](#project-home) → [Knowledge Map](#knowledge-map) → ROOT → … → <parent> → **<node>**
 
 Reading order — Previous: <node> · Next: <node>
 
@@ -394,7 +392,7 @@ Learning depth: <L1 · L2> · Source: `<event-id>` (`<artifact path>`)
 ```
 
 - Breadcrumb yalnız primary `parent_id` zincirinden üretilir (`05` §5.4). Bağımsız hiyerarşi yoktur. Zincirdeki section'lı node link olur.
-- `Parent:` primary `parent_id` node'udur (conceptual parent). Section'ı varsa link olur. `parent_id` `-` ise `Parent: Yok.`
+- Breadcrumb'da `**<node>**`'dan önceki öğe primary `parent_id` node'udur (conceptual parent). `parent_id` `-` ise önceki öğe `[Knowledge Map]`'tir. Ayrı `Parent:` satırı yazılmaz: aynı bilgi breadcrumb'dadır ve L0'dan önceki satırı çoğaltır.
 - `Reading order` yalnız `NEXT` edge'lerinden türer (`05` §3 PREVIOUS / NEXT). Previous = gelen `NEXT` kaynakları. Next = çıkan `NEXT` hedefleri.
 - `SUPERSEDED` node reading order'da gösterilmez. Birden fazla node `, ` ile ayrılır. Taraf yoksa yazılmaz. İki taraf da yoksa satır yoktur.
 - Reading order okuma sırasıdır, bağımlılık değildir (§13.4). Satır ön koşul veya dependency dili taşımaz.

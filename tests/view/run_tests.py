@@ -720,7 +720,7 @@ q0, qt, qg = q_files(), vtext(pq), (pq.root / GRAPH_F).read_text(encoding="utf-8
 qm = RB.metrics(qt, qg, SKILL)
 check("Q baseline tool reports exactly the 09 §13.2 metrics", list(qm), P.metrics)
 check("Q baseline fixture structure", qm, {
-    "lines_total": 312, "lines_visible": 133, "lines_collapsed": 14, "details_blocks": 9, "details_max_depth": 1, "primary_expansions": 0, "hs_units": 3, "kn_concepts": 2,
+    "lines_total": 308, "lines_visible": 131, "lines_collapsed": 14, "details_blocks": 9, "details_max_depth": 1, "primary_expansions": 0, "hs_units": 3, "kn_concepts": 2,
     "graph_nodes": 4, "graph_edges": 2, "graph_edges_by_relation": "NEXT=1; USES=1", "links_internal": 34, "links_broken": 0,
     "links_from_index": 10, "links_from_hs": 3, "links_from_kn": 9, "kn_without_outgoing_link": 0, "maps_global": 1,
     "maps_local_structured": 4, "maps_local_by_source": "BLOCK=2; CONCEPT_L0=2; GRAPH=0", "maps_local_mermaid": 0,
@@ -786,10 +786,17 @@ check("R Project Home links every top-level destination", sorted(set(vm.link_tar
       sorted({"project-in-60-seconds", "project-journey", "knowledge-map", "open-learning-debt"} | {vm.slug(v) for v in vr.model_layers(Reader())["HUMAN_VIEWS"]
                                                                                 if vm.slug(v) in P.anchor.values()}))
 check("R 09 §3.2 heading anchors are the GitHub slugs of their headings", [(a, t) for a, t, s in P.anchor_rows if s == "heading" and vm.slug(t.lstrip("# ")) != a], [])
-check("R every Learning Concept exposes Project Home, Knowledge Map and parent", [k for k in r_kn if not (
-      where(rb[k]).startswith("[Project Home](#project-home) → [Knowledge Map](#knowledge-map) → ") and "\nParent: " in where(rb[k]))], [])
-check("R conceptual parent = primary parent_id", [re.search(r"^Parent: (.+)$", rb[k], re.M).group(1) for k in r_kn],
+check("R every Learning Concept exposes Project Home, Knowledge Map and parent in the breadcrumb, no separate Parent line", [k for k in r_kn if not (
+      where(rb[k]).startswith("[Project Home](#project-home) → [Knowledge Map](#knowledge-map) → ") and "Parent:" not in where(rb[k]))], [])
+check("R conceptual parent = primary parent_id = breadcrumb crumb before the node",
+      [re.search(r"^\[Project Home\].* → (.+?) → \*\*[^*]+\*\*$", rb[k], re.M).group(1) for k in r_kn],
       ["Project Root", "[Estimation](#kn-000000a1)", "[Estimation](#kn-000000a1)", "[Estimation](#kn-000000a1)"])
+nav_labels = lambda t: [l.split(" — ")[0].split(":")[0][:20] for l in t.splitlines() if l.strip()]  # noqa: E731
+check("R Where am I? lines = template = 09 §6.3 (breadcrumb, reading order, also part of, one sentence, depth)",
+      (nav_labels(sm.section((SKILL / "references" / "09_KNOWLEDGE_VIEW.md").read_text(encoding="utf-8"), "### 6.3 Breadcrumb and navigation")
+                  .split("```text\n", 1)[1].split("```", 1)[0]),
+       nav_labels(tpl.split("#### Where am I?\n", 1)[1].split("\n<Local Map", 1)[0])),
+      (["[Project Home](#proj", "Reading order", "Also part of", "**In one sentence", "Learning depth"],) * 2)
 check("R previous / next from NEXT only, where applicable", [re.findall(r"^Reading order — (.+)$", rb[k], re.M) for k in r_kn],
       [[], ["Next: [Backward Pass](#kn-000000b2)"], ["Previous: [Forward Pass](#kn-000000b1) · Next: [Smoothing](#kn-000000b3)"],
        ["Previous: [Backward Pass](#kn-000000b2)"]])
@@ -857,11 +864,11 @@ check("R broken anchor in a concept -> V-01", "V-01" in r_crafted(lambda t: t.re
 check("R Project Home anchor gone -> V-01", "V-01" in r_crafted(lambda t: t.replace("## Project Home", "## Home")), True)
 R_DUP = ("#### L1 — Simple Mental Model\n\n", "#### L1 — Simple Mental Model\n\n##### Knowledge Map\n\n")  # source heading collides with a navigation anchor
 check("R duplicate navigation anchor -> V-16 only", r_crafted(lambda t: t.replace(*R_DUP, 1)), ["V-16"])
-check("R wrong parent link -> V-17", r_crafted(lambda t: t.replace("Parent: [Estimation](#kn-000000a1)", "Parent: [Smoothing](#kn-000000b3)", 1)), ["V-17"])
+check("R wrong parent link -> V-17", r_crafted(lambda t: t.replace("[Estimation](#kn-000000a1) → **Forward Pass**", "[Smoothing](#kn-000000b3) → **Forward Pass**", 1)), ["V-17"])
 check("R invalid previous / next -> V-17", r_crafted(lambda t: t.replace("Next: [Backward Recursion](#kn-000000b2)", "Next: [Smoothing](#kn-000000b3)")), ["V-17"])
 check("R missing Project Home back link -> V-17", r_crafted(lambda t: t.replace("\n\n[↑ Project Home](#project-home)\n<!-- SITL:DEBT:END", "\n<!-- SITL:DEBT:END")),
       ["V-17"])
-rf.write_text(base_r.replace("Parent: [Estimation](#kn-000000a1)", "Parent: [Smoothing](#kn-000000b3)", 1), encoding="utf-8")
+rf.write_text(base_r.replace("[Estimation](#kn-000000a1) → **Forward Pass**", "[Smoothing](#kn-000000b3) → **Forward Pass**", 1), encoding="utf-8")
 wrong = blocks(vtext(pr))
 found, res = vr.repair()
 check("R V-17 repair rewrites only the wrong section", (found, res, vtext(pr) == base_r, [k for k in wrong if wrong[k] != blocks(base_r)[k]]),

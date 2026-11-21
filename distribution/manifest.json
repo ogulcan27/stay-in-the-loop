@@ -46,7 +46,7 @@
                   },
                   {
                       "path":  "references/09_KNOWLEDGE_VIEW.md",
-                      "sha256":  "eb304e303dc25220cd0833770b1ee766163ef3b771ce9a6760e4cc8c2f8b87b5"
+                      "sha256":  "20251ae4788380060093d1684072c9bfba9537edacc6301e748e8a23f1ce3402"
                   },
                   {
                       "path":  "templates/CONCEPT_HOME_TEMPLATE.md",
@@ -94,7 +94,7 @@
                   },
                   {
                       "path":  "templates/KNOWLEDGE_VIEW_TEMPLATE.md",
-                      "sha256":  "fd2700f4bd20d0ca896e0398f18fac602c0b04f77f98fe56b809054f91f5306d"
+                      "sha256":  "622693f8ee1b91c27de03aeb6c7a43da0447c4800289642b2a1210ad84bbf202"
                   },
                   {
                       "path":  "templates/LEARNING_CONFIG_TEMPLATE.md",
