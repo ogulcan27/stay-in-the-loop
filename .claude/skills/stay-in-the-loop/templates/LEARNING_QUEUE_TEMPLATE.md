@@ -34,7 +34,7 @@ Knowledge Debt ertelenmiş **kavramdır**. Deferred Work Unit ertelenmiş **proj
 | `originating_event_id` | `LE-<learning-pass-id>-NN`. Zorunlu. |
 | `priority` | `NOW` · `LATER` · `OPTIONAL` |
 | `debt_status` | `OPEN` · `RESOLVED` · `DISMISSED` |
-| `concept_home` | `CH-xxxxxxxx` veya `UNASSIGNED` |
-| `resolution_ref` | `OPEN`: `-` · `RESOLVED`: resolution `event_id` · `DISMISSED`: `user:YYYY-MM-DD` |
+| `concept_home` | `CH-xxxxxxxx` (materyal hazır) veya `UNASSIGNED`. Debt kapatmaz. |
+| `resolution_ref` | `OPEN`: `-` · `RESOLVED`: `DEMONSTRATED` `UA-` attempt (`UNDERSTANDING_LOG`) · `DISMISSED`: `user:YYYY-MM-DD`. Önceki kayıtlarda `LE-` event: materyal tamamlandı, anlama değil (`06` §20.5). |
 
 Lifecycle ve `RESOLVED` guard: `references/06_KNOWLEDGE_PERSISTENCE.md` §20.

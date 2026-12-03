@@ -257,9 +257,41 @@ check("E persistence COMPLETE", pe.persist("LP-20261027-02", "Backpressure", {"n
       "COMPLETE")
 d2 = pe.all_debts()[0]
 cid_e = gm.Graph.parse(ENV.P6, pe.store.read(GRAPH)).node(debt_node["node_id"])["home_ref"]
-check("E debt RESOLVED -> CH", (d2["debt_status"], d2["concept_home"], d2["resolution_ref"]),
-      ("RESOLVED", cid_e, pe.event_id("LP-20261027-02", "Backpressure")))
+check("E content complete: debt OPEN, material ready", (d2["debt_status"], d2["concept_home"], d2["resolution_ref"]),
+      ("OPEN", cid_e, "-"))
+check("E final PASS (learning not demonstrated yet)", pe.final()["result"], "PASS")
+q_now = pe.store.read(QUEUE)
+le_e = pe.event_id("LP-20261027-02", "Backpressure")
+row = next(x for x in q_now.splitlines() if x.startswith(f"| {d2['debt_id']} |"))
+legacy_row = row.replace("| OPEN |", "| RESOLVED |").removesuffix("| - |") + f"| {le_e} |"
+pe.store.write(QUEUE, q_now.replace(row, legacy_row))
+check("E earlier record (LE- RESOLVED, content guard met) final PASS", pe.final()["result"], "PASS")
+check("E earlier record not rewritten by final", row != legacy_row and legacy_row in pe.store.read(QUEUE), True)
+check("E earlier record gives no UNDERSTOOD", pm.understanding(ENV.P7, pm.State.load(ENV.P7, pe.store, pe.ctx).attempts,
+                                                                 d2["concept"]), "NOT_STARTED")
+ok_le, f_le = pm.record_attempt(ENV.P7, pe.store, pe.ctx, {
+    "attempt_id": "UA-20261202-90", "recorded_at": "2026-12-02", "concept": "Flow Control", "subject_ref": "-", "answer_to": "-",
+    "question": "Akış kontrolü neyi sınırlar?", "learner_evidence": "-", "outcome": "PENDING", "note": "-"})
+check("E later write beside earlier record accepted, row bytes unchanged", (ok_le, legacy_row in pe.store.read(QUEUE)), (True, True))
+check("E final PASS after later write", pe.final()["result"], "PASS")
+pe.store.write(QUEUE, q_now)
+pe.store.write(pm.UALOG, None)
+UA_E = {"attempt_id": "UA-20261202-01", "recorded_at": "2026-12-02", "concept": d2["concept"], "subject_ref": d2["debt_id"],
+        "answer_to": "-", "question": "Tüketici yetişemezse ne olur?", "learner_evidence": "-", "outcome": "PENDING", "note": "-"}
+pm.record_attempt(ENV.P7, pe.store, pe.ctx, UA_E)
+pm.record_attempt(ENV.P7, pe.store, pe.ctx, dict(UA_E, attempt_id="UA-20261202-02", answer_to="UA-20261202-01", question="-",
+                                                 learner_evidence="Üretici yavaşlatılır, kuyruk sınırsız büyümez.", outcome="DEMONSTRATED"))
+d3 = pe.all_debts()[0]
+check("E demonstrated answer resolves debt", (d3["debt_status"], d3["concept_home"], d3["resolution_ref"]),
+      ("RESOLVED", cid_e, "UA-20261202-02"))
 check("E final PASS", pe.final()["result"], "PASS")
+ua_ok = pe.store.read(pm.UALOG)
+pe.store.write(pm.UALOG, ua_ok.replace(f"| {d2['debt_id']} |", "| - |"))
+f_unbound = pe.final(repair=False)
+check("E RESOLVED by evidence not bound to the debt -> final FAIL with L-04",
+      (f_unbound["result"], "L-04" in {c for c, _ in f_unbound["check1"]}), ("FAIL", True))
+pe.store.write(pm.UALOG, ua_ok)
+check("E restored evidence binding -> final PASS", pe.final()["result"], "PASS")
 
 # Test F - LOCAL_TEMPORARY -> personal promotion
 pf_ = project("e2e_f", "PRJ-f0000001", lib=False)

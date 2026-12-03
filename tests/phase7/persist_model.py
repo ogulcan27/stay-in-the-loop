@@ -3,6 +3,7 @@
 Parsed from skill files: ID prefixes (06 §4), routing (§5), resolution steps (§7),
 section mapping (§8.1), provenance labels (§8.2), update outcomes (§9), home modes (§13.1),
 persistence statuses (§19), debt transitions (§20), atomic rules (§22), DSA patterns (§17.3);
+understanding log columns, outcomes and derived status (UNDERSTANDING_LOG template);
 enabled checks (07 §P); template headings and columns. Judgment inputs (meaning
 equivalence, section comparison, project experience) come from fixtures.
 State is written as Markdown files under temporary fixture directories and parsed back.
@@ -90,6 +91,12 @@ class Protocol:
         self.dsa_cols = header(sec((tp / "DSA_EXPERIENCE_MAP_TEMPLATE.md").read_text(encoding="utf-8"), "## Experiences"))
         q = (tp / "LEARNING_QUEUE_TEMPLATE.md").read_text(encoding="utf-8")
         self.debt_cols = next(r for r in tables(sec(q, "## B. Knowledge Debt")) if r[0][0] == "debt_id")[0]
+        u = (tp / "UNDERSTANDING_LOG_TEMPLATE.md").read_text(encoding="utf-8")
+        self.ua_cols = header(sec(u, "## Attempts"))
+        fields = {r[0].strip("`"): r[1] for r in rows(sec(u, "## Attempts"), 1)}
+        self.ua_outcomes = re.findall(r"`([A-Z_]+)`", fields["outcome"])
+        self.ua_status = {(re.findall(r"`([A-Z_]+)`", r[0]) or [None])[0]: r[1].strip("`")
+                          for r in rows(sec(u, "## Understanding status (derived)"))}
         p = (tp / "LEARNING_PASS_TEMPLATE.md").read_text(encoding="utf-8")
         self.ms_cols = header(sec(p, "## Map Sync"))
         self.kp_cols = header(sec(p, "## Knowledge Persistence"))
@@ -230,8 +237,9 @@ class Store:
 REG, IDX = "L:registry/CONCEPT_REGISTRY.md", "L:LIBRARY_INDEX.md"
 SDMAP, DSAMAP = "L:experience-maps/SYSTEM_DESIGN_EXPERIENCE_MAP.md", "L:experience-maps/DSA_EXPERIENCE_MAP.md"
 GRAPH, QUEUE = "P:maps/SEMANTIC_GRAPH.md", "P:state/LEARNING_QUEUE.md"
+UALOG = "P:state/UNDERSTANDING_LOG.md"
 ORDER = ("L:concepts/", REG, "L:experience-maps/", "P:concepts/", "P:experiences/EX-", "P:experiences/DR-",
-         GRAPH, QUEUE, "P:passes/")
+         GRAPH, UALOG, QUEUE, "P:passes/")
 
 
 def pass_key(lp):
@@ -264,6 +272,7 @@ class State:
         s.index = parse_table(gm.section(rd(IDX), "## Concepts"), P.idx_cols) if rd(IDX) else []
         s.graph = gm.Graph.parse(P.gp, rd(GRAPH)) if rd(GRAPH) else gm.Graph()
         s.debts = parse_table(gm.section(rd(QUEUE), "## B. Knowledge Debt"), P.debt_cols) if rd(QUEUE) else []
+        s.attempts = parse_table(gm.section(rd(UALOG), "## Attempts"), P.ua_cols) if rd(UALOG) else []
         s.raw = {QUEUE: rd(QUEUE)}
         s.passes = {}
         for lp in ctx["passes"]:
@@ -305,6 +314,8 @@ def render_state_files(P, s, ctx):
     raw = getattr(s, "raw", {})
     out[QUEUE] = (replace_section(raw[QUEUE], "B. Knowledge Debt", md_table(P.debt_cols, s.debts)) if raw.get(QUEUE)
                   else doc("Learning Queue", "B. Knowledge Debt", P.debt_cols, s.debts))
+    if s.attempts:
+        out[UALOG] = doc("Understanding Log", "Attempts", P.ua_cols, s.attempts)
     for lp, t in s.passes.items():
         text = raw.get(pass_key(lp)) or f"# Learning Pass {lp}\n\n## Map Sync\n\n\n## Knowledge Persistence\n\n"
         text = replace_section(text, "Map Sync", md_table(P.ms_cols, t["ms"]))
@@ -661,16 +672,12 @@ def persist_event(P, store, ctx, eid, rng, user=None):
             node["home_ref"] = cid
         if g.signature() != cur.graph.signature():
             g.version = cur.graph.version + 1
-        guard = P.debt_tx.get(("OPEN", "RESOLVED"), "-")
         for nid in ev.get("concept_nodes", []):
             node = g.node(nid)
             d = next((x for x in s.debts if x["debt_id"] == node["debt_id"] and x["debt_status"] == "OPEN"), None)
-            if not d:
-                continue
-            ok = guard == "-" or (ev["disposition"] == "ULA_CANDIDATE" and ev.get("ula_status") == "COMPLETE"
-                                  and ctx["passes"][ev["pass"]] == "COMPLETE" and node["node_status"] == "ACTIVE")
-            if ok:
-                d.update({"debt_status": "RESOLVED", "concept_home": cid, "resolution_ref": eid})
+            if d and ev["disposition"] == "ULA_CANDIDATE" and ev.get("ula_status") == "COMPLETE" \
+                    and ctx["passes"][ev["pass"]] == "COMPLETE" and node["node_status"] == "ACTIVE":
+                d["concept_home"] = cid
     set_status(s, ev, "COMPLETE", {"Concept ID": cid if r["concept_home"] != "NO" else "-", "Experience ID": xid,
                                    "Decision Record": dr})
     files = render_state_files(P, s, ctx)
@@ -743,7 +750,7 @@ def rename(P, store, ctx, cid, new_name):
     return commit(P, store, ctx, render_state_files(P, s, ctx), cur)
 
 
-def resolve_debt(P, store, ctx, debt_id, eid):
+def resolve_debt(P, store, ctx, debt_id, attempt_id):
     """Explicit RESOLVED request (06 §20.1). Guard from protocol; P-12 verifies the candidate."""
     cur = State.load(P, store, ctx)
     s = copy.deepcopy(cur)
@@ -751,15 +758,51 @@ def resolve_debt(P, store, ctx, debt_id, eid):
     guard = P.debt_tx.get(("OPEN", "RESOLVED"))
     if guard is None:
         return False, [("TRANSITION", "FAIL")]
-    ev = ctx["events"].get(eid, {})
-    if guard != "-":
-        ms = cur.ms(ev["pass"], eid) if ev else None
-        if not (ev.get("disposition") == "ULA_CANDIDATE" and ev.get("ula_status") == "COMPLETE"
-                and ms and ms["Experience Persistence"] == "COMPLETE"):
-            return False, [("GUARD", "FAIL")]
-    cid = next((x["Concept ID"] for x in cur.registry if x["Canonical Name"] == d["concept"]), "UNASSIGNED")
-    d.update({"debt_status": "RESOLVED", "concept_home": cid, "resolution_ref": eid})
+    a = next((x for x in cur.attempts if x["attempt_id"] == attempt_id), None)
+    if guard != "-" and not (a and a["outcome"] == "DEMONSTRATED" and a["concept"] == d["concept"]
+                             and a["subject_ref"] == debt_id):
+        return False, [("GUARD", "FAIL")]
+    d.update({"debt_status": "RESOLVED", "resolution_ref": attempt_id})
     return commit(P, store, ctx, render_state_files(P, s, ctx), cur)
+
+
+def record_attempt(P, store, ctx, row):
+    """Append one UNDERSTANDING_LOG row. DEMONSTRATED resolves the OPEN debt named by subject_ref in the same write (06 §20.1)."""
+    cur = State.load(P, store, ctx)
+    s = copy.deepcopy(cur)
+    s.attempts.append(dict(row))
+    if row["outcome"] == "DEMONSTRATED":
+        for d in s.debts:
+            if d["debt_id"] == row["subject_ref"] and d["debt_status"] == "OPEN":
+                d.update({"debt_status": "RESOLVED", "resolution_ref": row["attempt_id"]})
+    return commit(P, store, ctx, render_state_files(P, s, ctx), cur)
+
+
+def understanding(P, attempts, concept):
+    """Derived understanding status of one concept (UNDERSTANDING_LOG template)."""
+    rs = [a for a in attempts if a["concept"] == concept]
+    done = [a for a in rs if a["answer_to"] != "-"]
+    return P.ua_status[done[-1]["outcome"] if done else ("PENDING" if rs else None)]
+
+
+def attempt_errors(P, attempts, debts):
+    """Attempt rows that break the UNDERSTANDING_LOG structure or subject binding (07 P-29)."""
+    bad, seen, kd = [], {}, {d["debt_id"]: d["concept"] for d in debts}
+    for a in attempts:
+        q = seen.get(a["answer_to"])
+        if a["attempt_id"] in seen or a["outcome"] not in P.ua_outcomes:
+            bad.append(a["attempt_id"])
+        elif a["subject_ref"].startswith("KD-") and kd.get(a["subject_ref"]) != a["concept"]:
+            bad.append(a["attempt_id"])
+        elif q and q["subject_ref"] != a["subject_ref"]:
+            bad.append(a["attempt_id"])
+        elif a["outcome"] == "PENDING" and a["answer_to"] != "-":
+            bad.append(a["attempt_id"])
+        elif a["outcome"] != "PENDING" and not (q and q["outcome"] == "PENDING" and q["concept"] == a["concept"]
+                                                 and a["learner_evidence"] not in ("", "-")):
+            bad.append(a["attempt_id"])
+        seen[a["attempt_id"]] = a
+    return bad
 
 
 # --- integrity §P --------------------------------------------------------------
@@ -845,8 +888,17 @@ def integrity(P, s, ctx, prev=None, personal=False):
                     EVIDENCE_RANK.get(c["Evidence Status"], 0) > EVIDENCE_RANK.get(src, 0):
                 add("P-27")
     debts = {d["debt_id"]: d for d in s.debts}
+    ua = {a["attempt_id"]: a for a in s.attempts}
+    if attempt_errors(P, s.attempts, s.debts):
+        add("P-29")
     for d in s.debts:
-        if d["debt_status"] == "RESOLVED":
+        if d["debt_status"] == "OPEN" and understanding(P, s.attempts, d["concept"]) == "UNDERSTOOD":
+            add("P-30")
+        if d["debt_status"] == "RESOLVED" and not d.get("resolution_ref", "").startswith("LE-"):
+            a = ua.get(d.get("resolution_ref"))
+            if not (a and a["outcome"] == "DEMONSTRATED" and a["concept"] == d["concept"] and a["subject_ref"] == d["debt_id"]):
+                add("P-12")
+        elif d["debt_status"] == "RESOLVED":
             ev = ctx["events"].get(d.get("resolution_ref"), {})
             ms = s.ms(ev["pass"], ev["id"]) if ev and ev.get("pass") in s.passes else None
             if not (ev.get("disposition") == "ULA_CANDIDATE" and ev.get("ula_status") == "COMPLETE"
@@ -859,7 +911,8 @@ def integrity(P, s, ctx, prev=None, personal=False):
             add("P-15")
     for n in s.graph.nodes:
         d = debts.get(n["debt_id"])
-        if n["node_status"] == "ACTIVE" and d and d["debt_status"] == "RESOLVED" and n["home_ref"] == "UNASSIGNED":
+        if n["node_status"] == "ACTIVE" and d and d["debt_status"] == "RESOLVED" and d["resolution_ref"].startswith("LE-") \
+                and n["home_ref"] == "UNASSIGNED":
             add("P-14")
     for lp, t in s.passes.items():
         for row in t["ms"]:
@@ -892,6 +945,12 @@ def integrity(P, s, ctx, prev=None, personal=False):
     if s.index and s.index != build_index(P, s):
         add("P-24", "WARNING")
     if prev is not None:
+        old_debts = {d["debt_id"]: d for d in prev.debts}
+        for d in s.debts:
+            o = old_debts.get(d["debt_id"], {})
+            if d["debt_status"] == "RESOLVED" and d["resolution_ref"].startswith("LE-") and \
+                    (o.get("debt_status"), o.get("resolution_ref")) != ("RESOLVED", d["resolution_ref"]):
+                add("P-31")
         for cid, h in list(s.homes.items()) + list(s.local.items()):
             old = prev.homes.get(cid) or prev.local.get(cid)
             if old is None:

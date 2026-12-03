@@ -22,7 +22,7 @@ ONE CONCEPT        →  ONE HOME
 - Concept Registry, Library Index, project pointer.
 - `LOCAL_TEMPORARY` mode ve promotion.
 - Experience Note, Decision Record, System Design ve DSA Experience Map.
-- Knowledge Debt `RESOLVED` lifecycle.
+- Knowledge Debt lifecycle guard'ları ve `concept_home` ("material ready"). `RESOLVED` yalnız gösterilmiş anlamayla (§20.1).
 - Graph `home_ref` ataması.
 - `/stay-in-the-loop concept`, `/stay-in-the-loop library`, `/stay-in-the-loop experiences`, `/stay-in-the-loop debt` komutları.
 
@@ -34,6 +34,7 @@ ONE CONCEPT        →  ONE HOME
 - `personal_library_path` değerini hard-code etmez. Absolute path seçmez.
 - Library yapılandırılmadıysa hata vermez ve personal write yapmaz.
 - Coverage, ledger, pass status veya `current_stage` değiştirmez.
+- `UNDERSTANDING_LOG` yazmaz. Debt'i `RESOLVED` yapmaz.
 - Global cross-project Semantic Graph, HTML veya database oluşturmaz.
 - Normal project work sırasında personal library yüklemez.
 
@@ -214,7 +215,7 @@ READ CANDIDATE HOME                yalnız eşleşen Home
 COMPARE            APPEARANCE_ONLY / ENRICH / CONFLICT (§9)
 ↓
 BUILD CANDIDATES   Home, Registry, pointer, Experience Note, Decision Record,
-                   map row, graph home_ref, debt status
+                   map row, graph home_ref, debt concept_home
 ↓
 INTEGRITY          07 §P (+ 07 §M graph değişiyorsa)
 ↓
@@ -625,7 +626,7 @@ Kayıt: `docs/learning/state/LEARNING_QUEUE.md` §B (authoritative). `03` §14 y
 
 | from | to | guard |
 |---|---|---|
-| OPEN | RESOLVED | resolution event ULA COMPLETE + event persistence COMPLETE + concept_home CH assigned + DEBT node ACTIVE |
+| OPEN | RESOLVED | demonstrated understanding: resolution_ref UA attempt DEMONSTRATED for the debt concept |
 | OPEN | DISMISSED | explicit user decision |
 | DISMISSED | OPEN | explicit user decision |
 
@@ -633,19 +634,14 @@ Diğer geçişler geçersizdir. `RESOLVED` terminaldir.
 
 ### 20.1 RESOLVED
 
-Bütün şartlar aynı transaction içinde doğrulanır:
+Debt yalnız öğrenenin gösterdiği anlamayla kapanır. İçerik üretimi debt kapatmaz.
 
-1. `resolution_ref` = bir `ULA_CANDIDATE` event; `ula_status: COMPLETE`; pass `COMPLETE`.
-2. Bu event'in persistence status'u `COMPLETE`.
-3. Debt `concept_home` = çözülebilir `CH-...`.
-4. Graph'ta `debt_id` taşıyan node varsa `node_status: ACTIVE` ve `home_ref` = aynı `CH-...`.
+1. `resolution_ref` = `state/UNDERSTANDING_LOG.md` içinde bir `UA-` satırı (`templates/UNDERSTANDING_LOG_TEMPLATE.md`).
+2. Satırın `outcome` değeri `DEMONSTRATED`.
+3. Satırın `concept` değeri debt `concept` ile aynı.
+4. Satırın `subject_ref` değeri debt `debt_id` ile aynı.
 
-Concept Home dosyasının var olması tek başına yeterli değildir.
-
-Debt ↔ event bağı:
-
-- Öncelik: graph node `debt_id` (map sync DEBT → ACTIVE promotion, `05` §7.4).
-- Graph bağı yoksa: debt `concept` + meaning eşleşmesi → kullanıcı onayı. Sessiz eşleştirme yok.
+`DEMONSTRATED` satırı ve `subject_ref` ile bağlı `OPEN` debt'in `RESOLVED` geçişi aynı transaction içinde yazılır. Başka debt kapanmaz. `OPEN` debt'in concept'i `UNDERSTOOD` olamaz (`07` P-30).
 
 ### 20.2 DISMISSED
 
@@ -656,6 +652,24 @@ Yalnız kullanıcının açık kararı. `resolution_ref: user:YYYY-MM-DD`.
 - Map sync (`05` §7.4) aynı `node_id` ile `DEBT → ACTIVE` yapar.
 - Persistence `home_ref` atar.
 - Node `debt_id` historical reference olarak korunur.
+
+### 20.4 Material ready
+
+ULA `COMPLETE` event'in persistence'ı `COMPLETE` olunca aynı concept'in `OPEN` debt'i `OPEN` kalır. Persistence yalnız `concept_home` = `CH-...` yazar. Anlamı: öğretim materyali hazır.
+
+Debt ↔ event bağı:
+
+- Öncelik: graph node `debt_id` (map sync DEBT → ACTIVE promotion, `05` §7.4).
+- Graph bağı yoksa: debt `concept` + meaning eşleşmesi → kullanıcı onayı. Sessiz eşleştirme yok.
+
+### 20.5 Earlier records
+
+`resolution_ref` değeri `LE-` ile başlayan `RESOLVED` satırı önceki kurala göre yazılmıştır. Anlamı: materyal tamamlandı (ULA `COMPLETE`, persistence `COMPLETE`, `concept_home` atandı, debt node `ACTIVE`). Gösterilmiş anlama değildir.
+
+- Satır yeniden yazılmaz ve yeniden sınıflanmaz.
+- Önceki kuralla doğrulanır (`07` P-12, P-13, P-14, L-04).
+- Concept'e `UNDERSTOOD` statüsü vermez.
+- Yeni yazım `LE-` ref ile `RESOLVED` üretemez (`07` P-31). Snapshot kontrolü (`07` §L) yalnız önceki kuralı doğrular; satırın ne zaman yazıldığını bilemez.
 
 ---
 
@@ -677,7 +691,7 @@ Semantic Graph node.home_ref:  UNASSIGNED → CH-xxxxxxxx
 
 ## 22. Atomic write
 
-Event başına transaction.
+Event başına transaction. Anlama kaydı (§20.1) da aynı kurallarla tek transaction'dır.
 
 | rule | value |
 |---|---|
@@ -698,7 +712,7 @@ INTEGRITY   07 §P (+ §M) bütün candidate set üzerinde
 ↓
 WRITE       1. Concept Home  2. Concept Registry  3. Experience Map row
             4. project pointer / temporary Home  5. Experience Note  6. Decision Record
-            7. SEMANTIC_GRAPH home_ref  8. queue §B debt  9. pass tablosu
+            7. SEMANTIC_GRAPH home_ref  8. UNDERSTANDING_LOG  9. queue §B debt  10. pass tablosu
 ↓
 INDEX       LIBRARY_INDEX ve graph değiştiyse HORIZONTAL_MAP yeniden üretilir; debt değiştiyse 09 DEBT section'ı (derived; hata → WARNING)
 ↓

@@ -166,9 +166,9 @@ Kapsam: Personal library yalnız registry + işlemdeki Home + ilgili map ile kon
 | P-09 | Aynı `event_id` için birden fazla Experience Note | FAIL | Write yok. |
 | P-10 | Concept Home içinde duplicate Project Appearance (`project_id`, `event_id`) | FAIL | Write yok. |
 | P-11 | Experience Note `L0`–`L4` başlığı veya Home section metni taşıyor | FAIL | Write yok. Teoriyi çıkar. |
-| P-12 | `RESOLVED` debt: `resolution_ref` ULA `COMPLETE` event değil veya event persistence `COMPLETE` değil veya `concept_home` çözülemiyor | FAIL | Write yok. |
-| P-13 | `RESOLVED` debt ve `debt_id` taşıyan graph node hâlâ `DEBT` | FAIL | Write yok. |
-| P-14 | Promoted `ACTIVE` node (`debt_id` var, debt `RESOLVED`) ve `home_ref: UNASSIGNED` | FAIL | Write yok. |
+| P-12 | `RESOLVED` debt: `resolution_ref` aynı concept ve `subject_ref` = `debt_id` için `DEMONSTRATED` `UA-` satırı değil. Önceki kayıt (`LE-` ref, `06` §20.5): ULA `COMPLETE` event değil veya event persistence `COMPLETE` değil veya `concept_home` çözülemiyor | FAIL | Write yok. |
+| P-13 | Önceki kayıt (`LE-` ref) `RESOLVED` debt ve `debt_id` taşıyan graph node hâlâ `DEBT` | FAIL | Write yok. |
+| P-14 | Promoted `ACTIVE` node (`debt_id` var, debt `RESOLVED` ve `LE-` ref) ve `home_ref: UNASSIGNED` | FAIL | Write yok. |
 | P-15 | `DISMISSED` debt ve `resolution_ref` `user:` kararı değil | FAIL | Write yok. |
 | P-16 | Persistence `COMPLETE` ama pass tablosundaki Home / pointer / Experience Note / Decision Record dosyası yok | FAIL | Status `PENDING`. Tekrar persistence. |
 | P-17 | `personal_library_path: UNCONFIGURED` ve personal write candidate'i var | FAIL | Write yok. `06` §2.2. |
@@ -183,6 +183,9 @@ Kapsam: Personal library yalnız registry + işlemdeki Home + ilgili map ile kon
 | P-26 | Dolu Concept Home content section'ında `Provenance:` etiketi yok veya label bilinmiyor | FAIL | Write yok. |
 | P-27 | Experience Note claim `VERIFIED` ve ref yok, veya claim status kaynak event'ten güçlü | FAIL | Write yok. |
 | P-28 | Project pointer (`Home Mode: PERSONAL`) L0–L4 theory section'ı taşıyor (promotion sonrası duplicate theory) | FAIL | Write yok. |
+| P-29 | `UNDERSTANDING_LOG`: duplicate `attempt_id`, geçersiz `outcome`, `answer_to` aynı concept'in `PENDING` satırı değil, `PENDING` satırında `answer_to` dolu, değerlendirme satırında `learner_evidence` boş, değerlendirme satırının `subject_ref`'i sorusununkinden farklı, veya `KD-` `subject_ref` var olmayan ya da başka concept'in debt'ini gösteriyor | FAIL | Write yok. |
+| P-30 | `OPEN` debt'in concept'i `UNDERSTANDING_LOG`'a göre `UNDERSTOOD` | FAIL | Write yok. |
+| P-31 | Candidate write `LE-` ref ile `RESOLVED` debt üretiyor (önceki durumda aynı satır aynı ref ile `RESOLVED` değil) | FAIL | Write yok. |
 
 FAIL olduğunda hiçbir persistence dosyası yazılmaz. Event persistence `BLOCKED`. Coverage, ledger ve pass status değişmez.
 
@@ -284,6 +287,7 @@ Final Integrity bu bölümdür. Run loop'un son adımıdır (`01` §1 adım 15).
 | `LEARNING_CONFIG` | AUTHORITATIVE | `state/LEARNING_CONFIG.md` | kullanıcı | NO |
 | `COVERAGE_LEDGER` | AUTHORITATIVE | `state/COVERAGE_LEDGER.md` | Discovery / Scope / Completion Commit | NO |
 | `LEARNING_QUEUE §B` | AUTHORITATIVE | `state/LEARNING_QUEUE.md` §B | Handoff, persistence | NO |
+| `UNDERSTANDING_LOG` | AUTHORITATIVE | `state/UNDERSTANDING_LOG.md` | öğrenen cevabı değerlendirmesi | NO |
 | `LEARNING_PASS` | AUTHORITATIVE | `passes/<learning-pass-id>/LEARNING_PASS.md` | Human Sync, ULA, completion, sync | NO |
 | `ULA_ARTIFACT` | AUTHORITATIVE | `passes/<learning-pass-id>/ula/<event-id>/` | ULA | NO |
 | `SEMANTIC_GRAPH` | AUTHORITATIVE | `maps/SEMANTIC_GRAPH.md` | map sync, persistence `home_ref` | NO |
@@ -345,7 +349,7 @@ Pass `COMPLETE` iken `Map Sync` veya `Experience Persistence` `BLOCKED` / `PENDI
 | L-01 | `LEARNING_STATE` sayıları ledger'dan farklı (kaynak: C-08) | WARNING | rebuild `LEARNING_STATE` |
 | L-02 | Queue §A ≠ ledger `DEFERRED ∪ PARTIAL` (kaynak: C-09) | WARNING | rebuild `LEARNING_QUEUE §A` |
 | L-03 | §B debt `originating_event_id` hiçbir pass dosyasındaki event'e çözülmüyor (kaynak: E-07) | FAIL | Dur. Kullanıcı review. |
-| L-04 | `RESOLVED` debt: `resolution_ref` event'inin persistence'ı `COMPLETE` değil, `concept_home` registry'de veya `LOCAL_TEMPORARY` Home'larda yok, `debt_id` taşıyan node `ACTIVE` değil, veya node `home_ref` ≠ `concept_home` | FAIL | Dur. Kullanıcı review. |
+| L-04 | `RESOLVED` debt: `resolution_ref` aynı concept ve `subject_ref` = `debt_id` için `DEMONSTRATED` `UA-` satırı değil. Önceki kayıt (`LE-` ref): event'in persistence'ı `COMPLETE` değil, `concept_home` registry'de veya `LOCAL_TEMPORARY` Home'larda yok, `debt_id` taşıyan node `ACTIVE` değil, veya node `home_ref` ≠ `concept_home` | FAIL | Dur. Kullanıcı review. |
 | L-05 | Pass `selected_scope` içindeki `work_unit_id` ledger'da yok | FAIL | Dur. Kullanıcı review. |
 | L-06 | Event `Work Units` kendi pass `selected_scope` dışında (kaynak: E-02) | FAIL | Dur. Kullanıcı review. |
 | L-07 | Pass `COMPLETE` ve: scope unit ledger satırı `PARTIAL` veya `open_items` dolu, ULA event `COMPLETE` değil, veya `UNRESOLVED` event var (kaynak: U-11, U-12) | FAIL | Dur. Kullanıcı review. |

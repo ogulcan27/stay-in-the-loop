@@ -170,7 +170,7 @@ Master yalnız ambiguity, audit, maintenance veya explicit deep verification ger
 
 ## 9. Project-state initialization
 
-Startup'ta `<ACTIVE_PROJECT_ROOT>/docs/learning/state/` veya içindeki dosyalardan biri yoksa bu proje initialize edilmemiştir. Başka project aranmaz. Ayrıntı: `references/02_COVERAGE_PROTOCOL.md` §11.
+Startup'ta `<ACTIVE_PROJECT_ROOT>/docs/learning/state/` veya içindeki dört başlangıç dosyasından biri yoksa bu proje initialize edilmemiştir. Başka project aranmaz. Ayrıntı: `references/02_COVERAGE_PROTOCOL.md` §11.
 
 1. Kullanıcıya initialization gerektiğini bildir.
 2. Kullanıcı onayı olmadan dosya oluşturma.
@@ -182,7 +182,8 @@ docs/learning/
 │   ├── LEARNING_CONFIG.md     ← templates/LEARNING_CONFIG_TEMPLATE.md
 │   ├── LEARNING_STATE.md      ← templates/LEARNING_STATE_TEMPLATE.md
 │   ├── COVERAGE_LEDGER.md     ← templates/COVERAGE_LEDGER_TEMPLATE.md
-│   └── LEARNING_QUEUE.md      ← templates/LEARNING_QUEUE_TEMPLATE.md
+│   ├── LEARNING_QUEUE.md      ← templates/LEARNING_QUEUE_TEMPLATE.md
+│   └── UNDERSTANDING_LOG.md   ← yalnız ilk anlama kaydında (templates/UNDERSTANDING_LOG_TEMPLATE.md)
 ├── passes/
 ├── experiences/
 ├── concepts/
@@ -201,7 +202,7 @@ personal_library_path = UNCONFIGURED
 work_unit_source      = auto
 ```
 
-Authority: `COVERAGE_LEDGER.md` coverage truth taşır. `LEARNING_STATE.md` ve `LEARNING_QUEUE.md` §A ledger'dan türetilir ve yeniden üretilebilir.
+Authority: `COVERAGE_LEDGER.md` coverage truth taşır. `LEARNING_STATE.md` ve `LEARNING_QUEUE.md` §A ledger'dan türetilir ve yeniden üretilebilir. `UNDERSTANDING_LOG.md` gösterilmiş anlamanın tek kaydıdır. Coverage `COVERED` anlama demek değildir.
 
 Development repository kuralı: Bu skill'in kendi geliştirme repository'sinde project state oluşturma.
 

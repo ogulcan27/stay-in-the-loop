@@ -19,7 +19,7 @@ use("phase6")
 import graph_model as gm
 from persist_model import (DSAMAP, GRAPH, IDX, QUEUE, REG, SDMAP, Protocol, State, Store, build_index, integrity,
                            md_table, doc, pass_key, persist_event, promote, rename, render_note, render_pointer,
-                           resolve, resolve_debt, split)
+                           record_attempt, resolve, resolve_debt, split, understanding, UALOG, commit, render_state_files)
 
 P = Protocol(skill_dir())
 RESULTS = []
@@ -327,11 +327,158 @@ check("L status COMPLETE", persist_event(P, SK, CK, EL["id"], RNG), "COMPLETE")
 sl = State.load(P, SK, CK)
 LCH = sl.registry[0]["Concept ID"]
 d = sl.debts[0]
-check("L OPEN -> RESOLVED", (d["debt_status"], d["resolution_ref"], d["concept_home"]), ("RESOLVED", "LE-LP-2-01", LCH))
+check("L content complete: debt stays OPEN, material ready (06 §20.4)", (d["debt_status"], d["resolution_ref"], d["concept_home"]),
+      ("OPEN", "-", LCH))
 vn = sl.graph.node("KN-55555555")
 check("L node ACTIVE, same id, home_ref", (vn["node_status"], vn["node_id"], vn["home_ref"]), ("ACTIVE", "KN-55555555", LCH))
 check("L debt_id kept as history", vn["debt_id"], "KD-LP-1-01")
 check("L integrity clean", codes(integrity(P, sl, CK)), set())
+check("L content does not create understanding", understanding(P, sl.attempts, "Vector Index"), "NOT_STARTED")
+le_new = copy.deepcopy(sl)
+le_new.debts[0].update(debt_status="RESOLVED", resolution_ref="LE-LP-2-01")
+snapL = SK.snapshot()
+ok, f = commit(P, SK, CK, render_state_files(P, le_new, CK), sl)
+check("L new write OPEN -> RESOLVED with LE- ref refused (P-31), content guard met", (ok, codes(f)), (False, {"P-31"}))
+check("L refused LE- write changed nothing", SK.snapshot() == snapL, True)
+check("L snapshot alone cannot date the row: earlier rule accepts it", codes(integrity(P, le_new, CK)), set())
+check("L existing LE- row unchanged by a later write passes", codes(integrity(P, le_new, CK, prev=le_new)), set())
+
+# Test U - understanding evidence (UNDERSTANDING_LOG, 06 §20.1)
+check("U status table from template", P.ua_status,
+      {None: "NOT_STARTED", "DEMONSTRATED": "UNDERSTOOD", "NOT_DEMONSTRATED": "NEEDS_REVIEW", "PENDING": "IN_PROGRESS"})
+check("U outcomes from template", P.ua_outcomes, ["PENDING", "DEMONSTRATED", "NOT_DEMONSTRATED"])
+
+
+def ua(aid, outcome, answer_to="-", evidence="-", concept="Vector Index", subject="KD-LP-1-01"):
+    return {"attempt_id": aid, "recorded_at": "2026-12-02", "concept": concept, "subject_ref": subject,
+            "answer_to": answer_to, "question": "Neden tüm veriyi taramaz?" if outcome == "PENDING" else "-",
+            "learner_evidence": evidence, "outcome": outcome, "note": "-"}
+
+
+def ust():
+    return State.load(P, SK, CK)
+
+
+snapU = SK.snapshot()
+check("U question recorded", record_attempt(P, SK, CK, ua("UA-20261202-01", "PENDING"))[0], True)
+check("U unanswered question -> IN_PROGRESS, debt OPEN", (understanding(P, ust().attempts, "Vector Index"), ust().debts[0]["debt_status"]),
+      ("IN_PROGRESS", "OPEN"))
+check("U only the log was written", sorted(k for k, v in SK.snapshot().items() if snapU.get(k) != v), [UALOG])
+ok, f = record_attempt(P, SK, CK, ua("UA-20261202-02", "DEMONSTRATED", "UA-20261202-01", "-"))
+check("U assessment without learner evidence refused (P-29)", (ok, "P-29" in codes(f)), (False, True))
+ok, f = record_attempt(P, SK, CK, ua("UA-20261202-02", "DEMONSTRATED", "UA-20261202-99", "Yakın komşu grafiğinde gezinir."))
+check("U answer_to unknown question refused (P-29)", (ok, "P-29" in codes(f)), (False, True))
+check("U refused writes left the log unchanged", len(ust().attempts), 1)
+record_attempt(P, SK, CK, ua("UA-20261202-02", "NOT_DEMONSTRATED", "UA-20261202-01", "Index tüm vektörleri sıralar."))
+check("U misconception -> NEEDS_REVIEW, debt OPEN", (understanding(P, ust().attempts, "Vector Index"), ust().debts[0]["debt_status"]),
+      ("NEEDS_REVIEW", "OPEN"))
+ok, f = resolve_debt(P, SK, CK, "KD-LP-1-01", "UA-20261202-02")
+check("U resolve with NOT_DEMONSTRATED refused", (ok, ust().debts[0]["debt_status"]), (False, "OPEN"))
+record_attempt(P, SK, CK, ua("UA-20261202-03", "PENDING"))
+snapU = SK.snapshot()
+ok, f = record_attempt(P, SK, CK, ua("UA-20261202-04", "DEMONSTRATED", "UA-20261202-03", "Grafikte yakın düğümlere atlayarak arar."))
+su = ust()
+check("U demonstrated -> UNDERSTOOD and debt RESOLVED in one write", (ok, understanding(P, su.attempts, "Vector Index"),
+      su.debts[0]["debt_status"], su.debts[0]["resolution_ref"], su.debts[0]["concept_home"]),
+      (True, "UNDERSTOOD", "RESOLVED", "UA-20261202-04", LCH))
+check("U coverage, pass and graph untouched", sorted(k for k, v in SK.snapshot().items() if snapU.get(k) != v), sorted([UALOG, QUEUE]))
+check("U integrity clean", codes(integrity(P, su, CK)), set())
+check("U history kept (append-only)", [a["outcome"] for a in su.attempts], ["PENDING", "NOT_DEMONSTRATED", "PENDING", "DEMONSTRATED"])
+check("U pending probe after UNDERSTOOD changes no status",
+      understanding(P, su.attempts + [ua("UA-20261202-05", "PENDING")], "Vector Index"), "UNDERSTOOD")
+
+
+def ucrafted(mut):
+    s = copy.deepcopy(su)
+    mut(s)
+    return codes(integrity(P, s, CK))
+
+
+check("U OPEN debt with UNDERSTOOD concept -> P-30", "P-30" in ucrafted(lambda s: s.debts[0].update(debt_status="OPEN", resolution_ref="-")), True)
+check("U RESOLVED by NOT_DEMONSTRATED -> P-12", "P-12" in ucrafted(lambda s: s.debts[0].update(resolution_ref="UA-20261202-02")), True)
+check("U RESOLVED by other concept -> P-12", "P-12" in ucrafted(lambda s: s.attempts[3].update(concept="Queue")), True)
+check("U duplicate attempt_id -> P-29", "P-29" in ucrafted(lambda s: s.attempts.append(dict(s.attempts[0]))), True)
+check("U PENDING with answer_to -> P-29", "P-29" in ucrafted(lambda s: s.attempts[2].update(answer_to="UA-20261202-01")), True)
+check("U RESOLVED by evidence bound to no debt -> P-12",
+      "P-12" in ucrafted(lambda s: [s.attempts[i].update(subject_ref="-") for i in (2, 3)]), True)
+legacy = copy.deepcopy(sl)
+legacy.debts[0].update(debt_status="RESOLVED", resolution_ref="LE-LP-2-01")
+check("U earlier record (LE- ref, content guard met) stays valid, gives no UNDERSTOOD",
+      (codes(integrity(P, legacy, CK)), understanding(P, legacy.attempts, "Vector Index")), (set(), "NOT_STARTED"))
+
+# Test V - evidence binding, identity and interrupted write (06 §20.1, §22)
+SV, CV = setup("vee", "PRJ-a7a7a7a7", "Vee")
+
+
+def vdebt(n, concept):
+    return {"debt_id": f"KD-LP-1-0{n}", "concept": concept, "originating_event_id": f"LE-LP-1-0{n}", "work_unit_ids": "WU-1",
+            "one_sentence_explanation": "-", "why_it_matters": "-", "priority": "LATER", "debt_status": "OPEN",
+            "created_at": "2026-12-02", "concept_home": "UNASSIGNED", "resolution_ref": "-"}
+
+
+def vst():
+    return State.load(P, SV, CV)
+
+
+def vdebts():
+    return {d["concept"]: (d["debt_status"], d["resolution_ref"]) for d in vst().debts}
+
+
+def vchanged(snap):
+    now = SV.snapshot()
+    return sorted(k for k in set(now) | set(snap) if snap.get(k) != now.get(k))
+
+
+OPEN2 = {"Vector Index": ("OPEN", "-"), "Index": ("OPEN", "-")}
+SV.write(QUEUE, doc("Learning Queue", "B. Knowledge Debt", P.debt_cols, [vdebt(1, "Vector Index"), vdebt(2, "Index")]))
+snapV = SV.snapshot()
+ok, f = record_attempt(P, SV, CV, ua("UA-20261202-10", "PENDING", concept="Index", subject="KD-LP-1-01"))
+check("V Index question bound to the Vector Index debt refused (P-29)", (ok, "P-29" in codes(f), vchanged(snapV)), (False, True, []))
+ok, f = record_attempt(P, SV, CV, ua("UA-20261202-10", "PENDING", concept="Index", subject="KD-LP-1-09"))
+check("V question bound to a missing debt refused (P-29)", (ok, "P-29" in codes(f), vchanged(snapV)), (False, True, []))
+check("V Index question bound to its own debt recorded",
+      record_attempt(P, SV, CV, ua("UA-20261202-11", "PENDING", concept="Index", subject="KD-LP-1-02"))[0], True)
+V_ANS = ua("UA-20261202-12", "DEMONSTRATED", "UA-20261202-11", "Sıralı anahtar yapısı taramayı önler.", concept="Index",
+           subject="KD-LP-1-02")
+snapV = SV.snapshot()
+ok, f = record_attempt(P, SV, CV, dict(V_ANS, subject_ref="KD-LP-1-01"))
+check("V answer bound to an unrelated debt refused (P-29), nothing closes", (ok, "P-29" in codes(f), vchanged(snapV), vdebts()),
+      (False, True, [], OPEN2))
+ok, f = record_attempt(P, SV, CV, dict(V_ANS, subject_ref="-"))
+check("V answer bound differently from its question refused (P-29)", (ok, "P-29" in codes(f), vchanged(snapV)), (False, True, []))
+SV.fail_on = {QUEUE}
+ok, f = record_attempt(P, SV, CV, V_ANS)
+SV.fail_on = set()
+check("V queue write error -> refused, log restored", (ok, f, vchanged(snapV)), (False, [("WRITE", "FAIL")], []))
+check("V after rollback: no UNDERSTOOD, both debts OPEN", (understanding(P, vst().attempts, "Index"), vdebts()),
+      ("IN_PROGRESS", OPEN2))
+SV.fail_on = {UALOG}
+ok, f = record_attempt(P, SV, CV, V_ANS)
+SV.fail_on = set()
+check("V log write error -> nothing written", (ok, vchanged(snapV)), (False, []))
+ok, f = record_attempt(P, SV, CV, V_ANS)
+check("V valid bound evidence closes only its own debt", (ok, vdebts()),
+      (True, {"Vector Index": ("OPEN", "-"), "Index": ("RESOLVED", "UA-20261202-12")}))
+check("V similar display name not affected", understanding(P, vst().attempts, "Vector Index"), "NOT_STARTED")
+ok, f = resolve_debt(P, SV, CV, "KD-LP-1-01", "UA-20261202-12")
+check("V evidence of another debt cannot close an unrelated debt", (ok, vdebts()["Vector Index"]), (False, ("OPEN", "-")))
+record_attempt(P, SV, CV, ua("UA-20261202-13", "PENDING"))
+ok, f = record_attempt(P, SV, CV, ua("UA-20261202-14", "DEMONSTRATED", "UA-20261202-13", "Komşu grafiğinde gezinir.", concept="Index",
+                                     subject="KD-LP-1-02"))
+check("V answer attached to another concept's question refused (P-29)", (ok, "P-29" in codes(f), vdebts()["Vector Index"]),
+      (False, True, ("OPEN", "-")))
+record_attempt(P, SV, CV, ua("UA-20261202-14", "PENDING", subject="-"))
+snapV = SV.snapshot()
+ok, f = record_attempt(P, SV, CV, ua("UA-20261202-15", "DEMONSTRATED", "UA-20261202-14", "Komşu grafiğinde gezinir.", subject="-"))
+check("V unbound evidence for a concept with OPEN debt refused (P-30), debt OPEN",
+      (ok, codes(f), vchanged(snapV), vdebts()["Vector Index"]), (False, {"P-30"}, [], ("OPEN", "-")))
+record_attempt(P, SV, CV, ua("UA-20261202-15", "PENDING", concept="vector index", subject="-"))
+ok, f = record_attempt(P, SV, CV, ua("UA-20261202-16", "DEMONSTRATED", "UA-20261202-15", "Komşu grafiğinde gezinir.",
+                                     concept="vector index", subject="-"))
+check("V valid non-debt attempt accepted, different spelling is not the debt identity", (ok, understanding(P, vst().attempts,
+      "vector index"), vdebts()["Vector Index"], understanding(P, vst().attempts, "Vector Index")),
+      (True, "UNDERSTOOD", ("OPEN", "-"), "IN_PROGRESS"))
+check("V integrity clean", codes(integrity(P, vst(), CV)), set())
 
 # Test M - false debt resolution
 SM, CM = setup("mu", "PRJ-f6f6f6f6", "Mu", lib=LIB)
@@ -441,13 +588,32 @@ check("T old name resolves via ALIAS", resolve(P, st_, {"concept": {"name": "Que
 fT = integrity(P, st_, CA)
 check("T no FAIL; stale pointer label WARNING", (codes(fT), "P-24" in codes(fT, "WARNING")), (set(), True))
 
+# Test W - rename keeps evidence identity (06 §14.1, §20.1)
+sw = State.load(P, SM, CM)
+check("W registry renamed, project debt keeps its concept", (sw.registry[0]["Canonical Name"], sw.debts[0]["concept"]),
+      ("Message Queue", "Queue"))
+ok, f = record_attempt(P, SM, CM, ua("UA-20261202-21", "PENDING", concept="Message Queue"))
+check("W new name bound to the old-name debt refused (P-29)", (ok, "P-29" in codes(f)), (False, True))
+record_attempt(P, SM, CM, ua("UA-20261202-21", "PENDING", concept="Message Queue", subject="-"))
+ok, f = record_attempt(P, SM, CM, ua("UA-20261202-22", "DEMONSTRATED", "UA-20261202-21", "Üretici ve tüketiciyi ayırır.",
+                                     concept="Message Queue", subject="-"))
+check("W new canonical name does not silently close the old-name debt", (ok, State.load(P, SM, CM).debts[0]["debt_status"]),
+      (True, "OPEN"))
+record_attempt(P, SM, CM, ua("UA-20261202-23", "PENDING", concept="Queue"))
+ok, f = record_attempt(P, SM, CM, ua("UA-20261202-24", "DEMONSTRATED", "UA-20261202-23", "Üretici ve tüketiciyi ayırır.",
+                                     concept="Queue"))
+sw = State.load(P, SM, CM)
+check("W evidence on the debt concept closes it", (ok, sw.debts[0]["debt_status"], sw.debts[0]["resolution_ref"]),
+      (True, "RESOLVED", "UA-20261202-24"))
+check("W integrity: no FAIL", codes(integrity(P, sw, CM)), set())
+
 # Extra
 check("X 4 ID kinds", P.ids, {"project_id": "PRJ-", "concept_id": "CH-", "experience_id": "EX-", "decision_id": "DR-"})
 check("X persistence statuses", P.status, ["PENDING", "COMPLETE", "NOT_APPLICABLE", "BLOCKED"])
 check("X home modes", P.modes, ["PERSONAL", "LOCAL_TEMPORARY"])
 check("X provenance labels", P.provenance, ["ULA-DERIVED", "PROJECT-DERIVED", "GENERAL THEORY", "USER-CONFIRMED"])
 check("X resolution order", P.resolution, ["GRAPH_HOME_REF", "CONCEPT_ID", "NAME", "ALIAS", "AMBIGUOUS", "NEW"])
-check("X 28 P checks active", len(P.checks), 28)
+check("X 31 P checks active", len(P.checks), 31)
 check("X 16 DSA patterns", len(P.patterns), 16)
 check("X config keys", [k for k in P.config_keys if k != "learning_config_version"],
       ["project_id", "project_name", "work_unit_source", "personal_library_path"])

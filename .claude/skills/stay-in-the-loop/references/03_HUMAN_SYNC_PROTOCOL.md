@@ -476,6 +476,8 @@ KNOWLEDGE GAP  → Kullanıcı bu bilgiyi şu anda biliyor mu?
 
 Kural: Claude kullanıcının bilgisini tahmin etmez. Evidence yoksa değer `UNKNOWN` olur. `MUST_UNDERSTAND` + `UNKNOWN` için kullanıcıya sorulur (§16).
 
+`KNOWN` yalnız disposition içindir. Anlama statüsü değildir ve `UNDERSTOOD` üretmez. Gösterilmiş anlama yalnız `state/UNDERSTANDING_LOG.md` içindedir (`06` §20.1).
+
 `IMPLEMENTATION_DETAIL` için gap değerlendirilmez. Değer `-`.
 
 ---

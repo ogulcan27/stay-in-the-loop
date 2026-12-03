@@ -90,7 +90,12 @@ def check(env, store, ctx, session_locks=()):
     for debt in s.debts:
         if debt["originating_event_id"] not in events:
             add("L-03")
-        if debt["debt_status"] == "RESOLVED":
+        if debt["debt_status"] == "RESOLVED" and not debt.get("resolution_ref", "").startswith("LE-"):
+            a = next((x for x in s.attempts if x["attempt_id"] == debt.get("resolution_ref")), None)
+            if not (a and a["outcome"] == "DEMONSTRATED" and a["concept"] == debt["concept"]
+                    and a["subject_ref"] == debt["debt_id"]):
+                add("L-04")
+        elif debt["debt_status"] == "RESOLVED":
             ref = events.get(debt.get("resolution_ref"))
             ms = next((r for r in passes[ref[0]]["ms"] if r["Event ID"] == ref[1]["Event ID"]), None) if ref else None
             nodes = [n for n in s.graph.nodes if n["debt_id"] == debt["debt_id"]]

@@ -6,7 +6,7 @@
     "files":  [
                   {
                       "path":  "SKILL.md",
-                      "sha256":  "ad4ebee82c7dbeb8abe6ca79da60d7ac6eeae7fece89f560abd50553e0f9763e"
+                      "sha256":  "56664c7d3c862d2d25a61eae3a0900e5617201a7f852b09f6dc7728f9ebda8bc"
                   },
                   {
                       "path":  "references/00_MASTER_SYSTEM_SPEC.md",
@@ -14,7 +14,7 @@
                   },
                   {
                       "path":  "references/01_OPERATIONAL_CORE.md",
-                      "sha256":  "7e6b85596cb4f5a564cf9786ed5f8854c6acddfb3c10f4dbf68dcc0f5ac1bf2b"
+                      "sha256":  "ef821297bb6a45d5d3d86d114ad15440565e72e8b32f2f3fb9b796f70f00cd12"
                   },
                   {
                       "path":  "references/02_COVERAGE_PROTOCOL.md",
@@ -22,7 +22,7 @@
                   },
                   {
                       "path":  "references/03_HUMAN_SYNC_PROTOCOL.md",
-                      "sha256":  "538d08e9b17b59c517f507e043ef1273f7b8bd9598bf0e5f06faedea1af233fd"
+                      "sha256":  "f37c53a85571ac5951deb66a3967f42f669a78270bb5cf1cf1ec1a34ac78ad44"
                   },
                   {
                       "path":  "references/04_ULA_PROTOCOL.md",
@@ -34,11 +34,11 @@
                   },
                   {
                       "path":  "references/06_KNOWLEDGE_PERSISTENCE.md",
-                      "sha256":  "9ca18e9bd99979f10cb3082bae62a2b0aab3d79f9b7c7f6e9a1b23bbaf41f704"
+                      "sha256":  "016bd375a7759253f6eb38632b554548004a830303ec0e40995756abf43bd545"
                   },
                   {
                       "path":  "references/07_INTEGRITY_CHECKS.md",
-                      "sha256":  "f31a4171f46a78eabf3caa8cf56cabbfb175b1c525c2a6c6c35f3de2bba7f9d9"
+                      "sha256":  "d1bae1c35a8db11e70039b03d417f3f0dea6ecc99997422ec61787c7a8e343fa"
                   },
                   {
                       "path":  "references/08_HUMAN_SYNC_STATE.md",
@@ -106,7 +106,7 @@
                   },
                   {
                       "path":  "templates/LEARNING_QUEUE_TEMPLATE.md",
-                      "sha256":  "1b093846738361942cd2aeb8f29d82c911615c4bbd823960c3733a8d722fc6d1"
+                      "sha256":  "27addab46adab41b5a88cc0bcca3d5f6cc05cdb572bab4a8857c411451c60762"
                   },
                   {
                       "path":  "templates/LEARNING_STATE_TEMPLATE.md",
@@ -131,6 +131,10 @@
                   {
                       "path":  "templates/SYSTEM_DESIGN_EXPERIENCE_MAP_TEMPLATE.md",
                       "sha256":  "5e3daf294bed38eb205f7c2757735c5308dff915edd64393cc01e93ab3d3cdbc"
+                  },
+                  {
+                      "path":  "templates/UNDERSTANDING_LOG_TEMPLATE.md",
+                      "sha256":  "4a0901e5ee3b94fb795d3c56746b2b36341a3832d190f52913124f1064af8d2c"
                   },
                   {
                       "path":  "ula/CONTENT_BUILDER.md",

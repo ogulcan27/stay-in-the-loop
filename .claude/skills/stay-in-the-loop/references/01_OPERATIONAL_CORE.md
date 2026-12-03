@@ -124,7 +124,8 @@ Persistence komutları (`concept`, `library`, `experiences`, `debt`) bu akışı
 | ULA | `passes/<learning-pass-id>/ula/<event-id>/`, pass routing tablosu ve metadata | Ledger |
 | Completion | Ledger `COVERED` / `PARTIAL` / `NOT_LEARNING_RELEVANT`; pass status | — |
 | Map sync | `maps/SEMANTIC_GRAPH.md` (delta, atomic), `maps/HORIZONTAL_MAP.md` (view), view KN + MAP section, pass `## Map Sync` tablosu | Ledger, pass status, `current_stage` |
-| Persistence | Personal: Concept Home, Registry, Experience Map, Index. Project: `concepts/`, `experiences/`, graph `home_ref`, queue §B debt status, view DEBT section, pass `Experience Persistence` + `## Knowledge Persistence` | Ledger, pass status, `current_stage` |
+| Persistence | Personal: Concept Home, Registry, Experience Map, Index. Project: `concepts/`, `experiences/`, graph `home_ref`, queue §B debt `concept_home`, view DEBT section, pass `Experience Persistence` + `## Knowledge Persistence` | Ledger, pass status, `current_stage`, `UNDERSTANDING_LOG` |
+| Understanding record | `state/UNDERSTANDING_LOG.md` (append), aynı concept'in `OPEN` debt'i → `RESOLVED` (06 §20.1) | Ledger, pass, graph, Concept Home |
 | Abandon | Pass `pass_status: ABANDONED` | Ledger, queue §B |
 | Final integrity / `/stay-in-the-loop integrity` | Yalnız `DERIVED` artifact (07 §L.1): `LEARNING_STATE`, queue §A, `HORIZONTAL_MAP`, `LIBRARY_INDEX`, `KNOWLEDGE_VIEW` section | Bütün authoritative artifact |
 
