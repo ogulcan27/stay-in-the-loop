@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">The Stay in the Loop learning loop</title>
+  <desc id="desc">Four steps in a cycle. Build: you and the AI agent change the project. Learn: Human Sync explains what changed and why, and Claude teaches the concepts that matter. Apply: you explain or predict in your own words. Retain: assessed answers, learning debt and notes are stored and feed the next piece of work.</desc>
+  <style>
+    .card { fill: #ffffff; stroke: #d0d7de; }
+    .box { fill: #f6f8fa; stroke: #8c959f; }
+    .head { font: 600 18px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .text { font: 13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #59636e; }
+    .center { font: 600 15px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #0969da; }
+    .arrow { stroke: #0969da; stroke-width: 2; fill: none; }
+    .tip { fill: #0969da; }
+    @media (prefers-color-scheme: dark) {
+      .card { fill: #0d1117; stroke: #3d444d; }
+      .box { fill: #161b22; stroke: #656c76; }
+      .head { fill: #f0f6fc; }
+      .text { fill: #9198a1; }
+      .center { fill: #4493f8; }
+      .arrow { stroke: #4493f8; }
+      .tip { fill: #4493f8; }
+    }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="tip" d="M 0 0 L 10 5 L 0 10 z"/>
+    </marker>
+  </defs>
+  <rect class="card" x="1" y="1" width="758" height="298" rx="12"/>
+
+  <rect class="box" x="30" y="24" width="250" height="96" rx="10"/>
+  <text class="head" x="50" y="54">1 · Build</text>
+  <text class="text" x="50" y="80">You and the AI agent change</text>
+  <text class="text" x="50" y="99">the project: code, design, decisions.</text>
+
+  <rect class="box" x="480" y="24" width="250" height="96" rx="10"/>
+  <text class="head" x="500" y="54">2 · Learn</text>
+  <text class="text" x="500" y="80">Human Sync explains what changed.</text>
+  <text class="text" x="500" y="99">Claude teaches what you need.</text>
+
+  <rect class="box" x="480" y="180" width="250" height="96" rx="10"/>
+  <text class="head" x="500" y="210">3 · Apply</text>
+  <text class="text" x="500" y="236">You answer one question in</text>
+  <text class="text" x="500" y="255">your own words: explain, predict.</text>
+
+  <rect class="box" x="30" y="180" width="250" height="96" rx="10"/>
+  <text class="head" x="50" y="210">4 · Retain</text>
+  <text class="text" x="50" y="236">Assessed answers, learning debt</text>
+  <text class="text" x="50" y="255">and notes stay in your project.</text>
+
+  <path class="arrow" d="M 284 72 L 474 72" marker-end="url(#tip)"/>
+  <path class="arrow" d="M 605 124 L 605 174" marker-end="url(#tip)"/>
+  <path class="arrow" d="M 476 228 L 286 228" marker-end="url(#tip)"/>
+  <path class="arrow" d="M 155 176 L 155 126" marker-end="url(#tip)"/>
+
+  <text class="center" x="380" y="146" text-anchor="middle">Build with AI.</text>
+  <text class="center" x="380" y="168" text-anchor="middle">Understand what you build.</text>
+</svg>
