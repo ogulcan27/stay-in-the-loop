@@ -6,6 +6,7 @@ The skill under test is never modified.
 import re
 import shutil
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import run_all
@@ -14,6 +15,8 @@ R01, R08 = "references/01_OPERATIONAL_CORE.md", "references/08_HUMAN_SYNC_STATE.
 R03, R04, R05 ="references/03_HUMAN_SYNC_PROTOCOL.md", "references/04_ULA_PROTOCOL.md", "references/05_MINDMAP_PROTOCOL.md"
 R06, R07 = "references/06_KNOWLEDGE_PERSISTENCE.md", "references/07_INTEGRITY_CHECKS.md"
 R09 = "references/09_KNOWLEDGE_VIEW.md"
+SL, SS, SST = "scripts/sitl_learning.py", "scripts/sitl_session.py", "scripts/sitl_store.py"
+SN, SH, SC = "scripts/sitl_notes.py", "scripts/work_mode_hook.py", "scripts/sitl_contract.py"
 
 # (id, description, [(file, regex, replacement)], expected failing suites)
 MUTATIONS = [
@@ -261,6 +264,96 @@ MUTATIONS = [
      [(R09, r"^(Reading order — Previous: <node> · Next: <node>)$", r"Parent: <parent>\n\n\1")], ["view"]),
     ("NAV-M2", "template Where am I? keeps a separate Parent line (template drifts from 09 §6.3)",
      [("templates/KNOWLEDGE_VIEW_TEMPLATE.md", r"^(Reading order — Previous: <NEXT kaynağı>.*)$", r"Parent: <[parent](#kn-xxxxxxxx)>\n\n\1")], ["view"]),
+    # CLS-24 / CLS-25: production writer, Work Mode hook, Adaptive Learning update. Scripts are mutated like any rule file.
+    ("WM-M1", "learner message sent before the question accepted as evidence",
+     [(SS, r" and \(ts\[:19\] > after\[:19\] if strict else ts\[:19\] >= after\[:19\]\)\]", "]")], ["workmode"]),
+    ("WM-M2", "self-report credited as DEMONSTRATED",
+     [(SL, r'^    if a\.outcome == "DEMONSTRATED" and self_report_only\(x\.c, a\.quote\):$', "    if False:")], ["workmode"]),
+    ("WM-M3", "answer copied from assistant text credited",
+     [(SL, r"and ss\.copied_from_assistant\(claude, a\.quote\):$", "and False:")], ["workmode"]),
+    ("WM-M4", "debt not resolved in the assessment transaction",
+     [(SL, r'^        x\.state\.set_debt\(d\["debt_id"\], debt_status="RESOLVED", resolution_ref=ua\)$', "        pass")], ["workmode"]),
+    ("WM-M5", "recovery overwrites a file changed outside the transaction",
+     [(SST, r'^        if cur != e\["pre_sha"\]:$', "        if False:")], ["workmode"]),
+    ("WM-M6", "recovery deletes the journal without rolling forward",
+     [(SST, r'^        replace_file\(root / e\["path"\], e\["post"\]\)\n        applied', "        applied")], ["workmode"]),
+    ("WM-M7", "held write lock silently reused (stale lock auto-broken)",
+     [(SST, r"^            self\.dir\.mkdir\(parents=True\)$", "            self.dir.mkdir(parents=True, exist_ok=True)")], ["workmode"]),
+    ("WM-M8", "files replaced without a journal (no crash recovery)",
+     [(SST, r"^    replace_file\(root / JOURNAL, .+\)$", "    pass"), (SST, r"^    \(root / JOURNAL\)\.unlink\(\)$", "    (root / JOURNAL).unlink(missing_ok=True)")],
+     ["workmode"]),
+    ("WM-M9", "Adaptive Learning note written without user approval",
+     [(SL, r'if e\["type"\] == "UPDATE_APPROVED" and e\["id"\] > last\]', "if True]")], ["workmode"]),
+    ("WM-M10", "note section without a Source label accepted (unlabelled synthesis)",
+     [(SN, r"^        if not m or m\.group\(1\) not in policy\.sources:$", "        if m and m.group(1) not in policy.sources:")], ["workmode"]),
+    ("WM-M11", "near-identical concept names silently merged",
+     [(SL, r"^        if twins:$", "        if False:")], ["workmode"]),
+    ("WM-M12", "UNDERSTOOD concept questioned again without request",
+     [(SL, r'== "UNDERSTOOD" and not a\.probe:$', '== "UNDERSTOOD" and False:')], ["workmode"]),
+    ("WM-M13", "writer-owned event types forgeable through 'event'",
+     [(SL, r"^    if a\.type in OWNED:$", "    if False:")], ["workmode"]),
+    ("WM-M14", "hook reminds every Claude session (passive global activation)",
+     [(SH, r'if st == "ACTIVE" and bound == claude_session:', 'if st == "ACTIVE":')], ["workmode"]),
+    ("WM-M15", "frontmatter hook may block the prompt (exit 0 removed)",
+     [("SKILL.md", r"; exit 0'$", "'")], ["static", "workmode"]),
+    ("WM-M16", "07 L-03 no longer resolves work-session learning events (X-6)",
+     [(R07, r"event'e ve hiçbir work session log'undaki `LEARNING_EVENT`'e", "event'e")], ["workmode"]),
+    ("WM-M17", "question bound to the debt of another concept",
+     [(SL, r'^        if not d or d\["concept"\] != concept:$', "        if not d:")], ["workmode"]),
+    ("WM-M18", "09 §3.1 sessions_max raised (Project Home lists every session)",
+     [(R09, r"^\| sessions_max \| 3 \|$", "| sessions_max | 10 |")], ["view"]),
+    ("WM-M20", "message the user sent while Claude was working never credited (queued_command ignored)",
+     [(SS, r'^        elif d\.get\("type"\) == "attachment" and \(d\.get\("attachment"\) or \{\}\)\.get\("type"\) == "queued_command":$',
+       '        elif False:')], ["workmode"]),
+    ("WM-M19", "English self-report phrases dropped from the evidence rule",
+     [("templates/UNDERSTANDING_LOG_TEMPLATE.md", r', "ok", "understood", "got it", "i understand"\.$', ".")], ["workmode"]),
+    # independent review R2 corrections
+    ("WM-M21", "F-01 refusal or deferral message accepted as update approval",
+     [(SL, r'^    if kind == "REFUSAL":$', "    if False:")], ["workmode"]),
+    ("WM-M22", "F-01 ambiguous or unrelated message accepted as update approval",
+     [(SL, r'^    if kind == "AMBIGUOUS":$', "    if False:")], ["workmode"]),
+    ("WM-M23", "F-01 bare confirmation accepted without an open suggestion",
+     [(SN, r' and suggestion_open:$', ":")], ["workmode"]),
+    ("WM-M24", "F-01 consumed approval message reusable",
+     [(SL, r'\+ \[e\["at"\] for e in evs if e\["type"\] in DONE\] \+ used\)$',
+       '+ [e["at"] for e in evs if e["type"] in DONE])')], ["workmode"]),
+    ("WM-M25", "F-01 approval superseded by a later deferral still authorizes the note",
+     [(SL, r'^    if any\(e\["type"\] == "UPDATE_DEFERRED" and e\["id"\] > approvals\[-1\]\["id"\] for e in evs\):$', "    if False:")],
+     ["workmode"]),
+    ("WM-M26", "F-01 only the quoted fragment is classified, not the whole message",
+     [(SL, r'classify\(text, open_suggestion\)', 'classify(quote or "", open_suggestion)')], ["workmode"]),
+    ("WM-M27", "F-01 refusal words dropped from the approval contract",
+     [("references/amml/ADAPTIVE_LEARNING_UPDATE.md", r'^\| `Refusal` \| [^|]+ \|', '| `Refusal` | "xyzzy" |')], ["workmode"]),
+    ("WM-M28", "F-02 two ACTIVE identities with one Canonical Name accepted (P-05)",
+     [(SC, r'^    if len\(same\) > 1:$', "    if len(same) > 99:")], ["workmode"]),
+    ("WM-M29", "F-02 alias of another identity accepted as a concept name (P-06)",
+     [(SC, r'^    if alias:$', "    if False:")], ["workmode"]),
+    ("WM-M30", "F-02 MERGED identity accepted as a CH subject",
+     [(SL, r'ident\["status"\] == "MERGED" or ', "")], ["workmode"]),
+    ("WM-M31", "F-02 historical LE accepted by existence only (no concept link)",
+     [(SL, r' and sc\.event_concepts\(x\.root, x\.state\.debts, subject\) == \{concept\}$', "")], ["workmode"]),
+    ("WM-M32", "F-02 question of another work session assessed",
+     [(SL, r'^    if not any\(e\["type"\] == "QUESTION" and e\.get\("attempt"\) == a\.answer_to for e in x\.events\(\)\):$',
+       "    if False:")], ["workmode"]),
+    ("WM-M33", "F-02 Concept Home appearances of other projects link an LE",
+     [(SC, r' if pid and r\["project_id"\] == pid\.group\(1\)\]$', "]")], ["workmode"]),
+    ("WM-M34", "F-02 personal registry ignored (renamed concept keeps its stale label)",
+     [(SC, r'^    if reg and reg\.exists\(\):$', "    if False:")], ["workmode"]),
+    ("WM-M35", "F-03 status-only change treated as no-op",
+     [(SN, r'^    if existing and derived_of\(existing\) != status_table\.strip\(\):$', "    if False:")], ["workmode"]),
+    ("WM-M36", "F-03 SUPPLEMENTARY section without a source accepted",
+     [(SN, r'^        if m\.group\(1\) == "SUPPLEMENTARY" and not \(m\.group\(2\) or ""\)\.strip\(\):$', "        if False:")], ["workmode"]),
+    # final review: approval lifecycle
+    ("WM-M37", "F-01 no-op does not consume its approval",
+     [(SL, r'^DONE = \("NOTE_UPDATED", "NOTE_UNCHANGED"\)', 'DONE = ("NOTE_UPDATED",)')], ["workmode"]),
+    ("WM-M38", "F-01 no-op consumption not recorded in the session log",
+     [(SL, r'^        x\.save\(f"NOTE_UNCHANGED \{a\.session\}"\)$', "        pass")], ["workmode"]),
+    ("WM-M39", "F-01 later refusal in the transcript ignored before writing",
+     [(SL, r'^    still_approved\(x, approvals\[-1\]\)$', "    pass")], ["workmode"]),
+    ("WM-M40", "F-01 approval re-check passes when the transcript is unavailable",
+     [(SL, r'^        raise Blocked\(f"the approval cannot be re-checked before writing \(\{e\}\); \{ask\}"\)$', "        return")], ["workmode"]),
+    ("WM-M41", "F-01 refusals sent before the approval also block it (window not bound to the approval)",
+     [(SL, r'approval\["transcript_at"\]\)$', '"0000")')], ["workmode"]),
 ]
 
 
@@ -279,7 +372,8 @@ def main(skill):
         shutil.copytree(skill, copy)
         for edit in edits:
             mutate(copy, *edit)
-        results = {name: run_all.run_suite(name, copy) for name in run_all.SUITES}
+        with ThreadPoolExecutor(max_workers=4) as pool:  # suites are independent subprocesses
+            results = dict(zip(run_all.SUITES, pool.map(lambda n: run_all.run_suite(n, copy), run_all.SUITES)))
         shutil.rmtree(tmp, ignore_errors=True)
         hit = {n: r for n, r in results.items() if r[2]}
         caught = all(n in hit for n in expected)

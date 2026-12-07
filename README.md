@@ -142,6 +142,7 @@ ULA (Universal Learning Architecture) has two depths. Light ULA produces a short
 | `/stay-in-the-loop experiences` | List project experience notes. |
 | `/stay-in-the-loop debt` | List open knowledge debt: gaps left for later. |
 | `/stay-in-the-loop integrity` | Check stored knowledge and suggest safe repairs. |
+| `/stay-in-the-loop work <task>` | Work Mode: learn during real work. Short teaching, one question at a time, evidence-based debt closure, user-approved session notes. Also `work status`, `work resume <session-id>`, `work stop`. See [`docs/amml-integration/USAGE.md`](docs/amml-integration/USAGE.md). |
 
 More arguments (`show skipped`, `new`, `abandon <pass-id>`, `map debt`, `map sync`, `<work-unit-id>`) are listed in [`SKILL.md`](.claude/skills/stay-in-the-loop/SKILL.md).
 
@@ -230,7 +231,7 @@ Only the skill directory is removed. To verify an install instead, run `scripts\
 | Git | Optional; used as project evidence when present |
 | Development tests | Python 3, standard library only |
 
-Python is not required to use the skill. The skill is plain Markdown: no binaries, no dependencies, no network calls.
+The learning workflow is plain Markdown. Work Mode also needs `uv` and Python 3: it runs the skill's bundled standard-library scripts (`scripts/`). No binaries, no third-party dependencies, no network calls.
 
 ## Current Limitations
 
@@ -243,7 +244,7 @@ Python is not required to use the skill. The skill is plain Markdown: no binarie
 
 ## Security
 
-- The skill itself is Markdown instructions. It runs no code of its own and makes no network requests.
+- The learning workflow is Markdown instructions. Work Mode runs the skill's own local Python scripts: a read-only prompt hook, active only after you invoke the skill, and the learning-state writer. They make no network requests and change no settings.
 - Quick Install runs a remote PowerShell script. Running a remote script executes code from the referenced repository; inspect it first if you prefer, and pin a tag or commit.
 - SHA256 verification protects package integrity: it detects corrupted, incomplete, or modified files. It is not publisher authentication, because the manifest comes from the same source.
 

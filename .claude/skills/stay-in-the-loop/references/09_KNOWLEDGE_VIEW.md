@@ -60,6 +60,7 @@ STAY_IN_THE_LOOP.md (derived)  → human-facing projection
 | recall_evidence | VERIFIED |
 | key_terms_max | 5 |
 | remember_max | 5 |
+| sessions_max | 3 |
 
 | Karar | Authority | View |
 |---|---|---|
@@ -69,6 +70,7 @@ STAY_IN_THE_LOOP.md (derived)  → human-facing projection
 | Knowledge relation, hierarchy, depth | `maps/SEMANTIC_GRAPH.md` | Türetir |
 | Ders içeriği (audit edilmiş) | `passes/<learning-pass-id>/ula/<event-id>/` | Okuma kopyası |
 | Knowledge Debt | `state/LEARNING_QUEUE.md` §B | Liste |
+| Session öğrenme notu | `sessions/<session_id>/ADAPTIVE_LEARNING.md` (derived) | Yalnız link (§3.1) |
 | Project identity | `state/LEARNING_CONFIG.md` `project_id` | Header'da gösterir |
 | Lock, integrity | `06` §22.1, `07` | Yok |
 
@@ -121,8 +123,10 @@ STAY_IN_THE_LOOP.md (derived)  → human-facing projection
 **Learning** — KN section listesi
 **Knowledge Architecture:** [Knowledge Map]
 **Open Questions / Learning Debt:** [Open Questions] · [Open Learning Debt]
+**Learning Sessions:** [<session_id>](sessions/<session_id>/ADAPTIVE_LEARNING.md) · …
 ```
 
+- `Learning Sessions` satırı yalnız en az bir `sessions/<session_id>/ADAPTIVE_LEARNING.md` varsa yazılır. En yeni `sessions_max` oturum, session id azalan sırada. Session içeriği view'a kopyalanmaz. Not yoksa satır yoktur; mevcut view değişmez.
 - `Current Position` yalnız MODEL `Where are we now?` part'ı varsa link alır. `Open Questions` yalnız `What is still unresolved?` part'ı varsa link alır.
 - Bu nedenle MODEL yazan her write INDEX'i de yazar (§10 sırası).
 - HS listesi `seq` sırasıdır. KN listesi §3 section sırasıdır. Liste boşsa `- Yok.` yazılır.

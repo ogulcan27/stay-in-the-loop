@@ -1,9 +1,14 @@
 ---
 name: stay-in-the-loop
-description: Run the project's manual System Design + Problem-Pattern DSA + ULA learning workflow and maintain project learning coverage.
+description: Run the project's manual System Design + Problem-Pattern DSA + ULA learning workflow, maintain project learning coverage, and teach interactively during real work in an explicitly activated Work Mode.
 disable-model-invocation: true
 user-invocable: true
-argument-hint: "[latest | pending | catch-up | show skipped | resume | new | abandon <pass-id> | map [<node-id> [L1-L4] | debt | sync] | concept <concept-id> | library | experiences | debt | integrity | sync [latest | pending | catch-up | <work-unit-id>] | <work-unit-id>]"
+argument-hint: "[latest | pending | catch-up | show skipped | resume | new | abandon <pass-id> | map [<node-id> [L1-L4] | debt | sync] | concept <concept-id> | library | experiences | debt | integrity | sync [latest | pending | catch-up | <work-unit-id>] | work [<task> | resume <session-id> | stop | status] | <work-unit-id>]"
+hooks:
+  UserPromptSubmit:
+    - hooks:
+        - type: command
+          command: 'S=scripts/work_mode_hook.py; F="$CLAUDE_PLUGIN_ROOT/$S"; [ -f "$F" ] || F="$CLAUDE_PROJECT_DIR/.claude/skills/stay-in-the-loop/$S"; [ -f "$F" ] || F="$HOME/.claude/skills/stay-in-the-loop/$S"; [ -f "$F" ] && uv run --no-project python "$F"; exit 0'
 ---
 
 # /stay-in-the-loop — Entry Router
@@ -18,11 +23,13 @@ Argüman: `$ARGUMENTS`
 ## 1. Manual only
 
 ```text
-Normal project work → Learning OFF
-/stay-in-the-loop   → Learning ON
+Normal project work         → Learning OFF
+/stay-in-the-loop           → Learning ON (işten sonra)
+/stay-in-the-loop work ...  → Work Mode (iş sırasında öğretim; açıkça kapatılana kadar bu session'da)
 ```
 
 - Bu skill yalnız kullanıcı `/stay-in-the-loop` yazdığında çalışır.
+- Work Mode yalnız `work` ile başlar. Bu session'ın sonraki prompt'larında hook hatırlatması ile sürer; yeni session'a geçmez (`references/amml/WORK_MODE.md` §3).
 - Model bu skill'i kendisi çağıramaz (`disable-model-invocation: true`).
 - Learning OFF iken passive tracking yoktur. Learning event, queue, coverage ledger, Human Synchronization, ULA ve checkpoint sorusu yoktur.
 - Work unit history `/stay-in-the-loop` anında project evidence üzerinden reconstruct edilir.
@@ -99,6 +106,7 @@ Outside knowledge: `ALLOWED WITH LABELS`. Project facts için project sources au
 | `experiences` | Experience Note listesi (`06` §24) |
 | `debt` | `OPEN` Knowledge Debt (`06` §24) |
 | `integrity` | Final Integrity + derived repair önerisi. Pass, coverage, ULA yok (`07` §L.6) |
+| `work [<iş>]` / `work resume <session-id>` / `work stop` / `work status` | Work Mode (`references/amml/WORK_MODE.md`). Session id: `${CLAUDE_SESSION_ID}`. Writer: `${CLAUDE_SKILL_DIR}/scripts/sitl_learning.py`. Coverage ve pass çalışmaz. |
 | `sync [latest / pending / catch-up / <work-unit-id>]` | Standalone incremental Human Sync. ULA, coverage ve debt yok (`08` §7, §11). İlk token `sync` her zaman bu mode'dur; custom scope değildir. `map sync` map komutudur. |
 
 Argüman belirsizse tahmin etme. Kullanıcıya sor.
@@ -127,12 +135,13 @@ Startup'ta active pass varsa önce resume / new / abandon sorulur (`references/0
 `concept`, `library`, `experiences`, `debt` argümanları run loop'u çalıştırmaz. Doğrudan `references/06_KNOWLEDGE_PERSISTENCE.md` §24'e gider.
 `integrity` argümanı run loop'u çalıştırmaz. Doğrudan `references/07_INTEGRITY_CHECKS.md` §L.6'ya gider.
 `sync ...` argümanları run loop'u çalıştırmaz. Doğrudan `references/08_HUMAN_SYNC_STATE.md` §11'e gider. Human Sync persist edilir, sonra STOP.
+`work ...` argümanları run loop'u çalıştırmaz. Doğrudan `references/amml/WORK_MODE.md` §2'ye gider.
 
 Genel akış ve dur kuralları: `references/01_OPERATIONAL_CORE.md`.
 
 Human-facing knowledge tek dosyadır: `docs/learning/STAY_IN_THE_LOOP.md` (`references/09_KNOWLEDGE_VIEW.md`). Derived'dir. Adım 7, 11, 12 ve 13 yalnız ilgili section'ı yazar.
 
-Ledger yalnız Discovery, Scope ve Completion Commit ile yazılır (`02_COVERAGE_PROTOCOL.md` §10). Retrieval yalnız ULA artifact içindeki prompt'tur; interactive retrieval session yoktur.
+Ledger yalnız Discovery, Scope ve Completion Commit ile yazılır (`02_COVERAGE_PROTOCOL.md` §10). Learning pass'te retrieval yalnız ULA artifact içindeki prompt'tur; interactive retrieval session yoktur. İnteraktif soru yalnız Work Mode'dadır (`references/amml/TEACHING_ENGINE.md`).
 
 ```text
 START → COVERAGE → HUMAN SYNC → ULA → COMPLETION → MAP SYNC → KNOWLEDGE PERSISTENCE → FINAL INTEGRITY → DONE
@@ -157,6 +166,7 @@ Token kuralı: Yalnız aktif adımın dosyasını oku. Bir dosyayı aynı çağr
 | Persistence | `references/06_KNOWLEDGE_PERSISTENCE.md` + `references/07_INTEGRITY_CHECKS.md` §P + registry + yalnız candidate Concept Home + yalnız ilgili Experience Map + gerekli `templates/` dosyası (`06` §25) |
 | `concept` / `library` / `experiences` / `debt` | `06` §24–§25 içindeki dosyalar. Bütün personal library yüklenmez. |
 | Final integrity / `integrity` | `references/07_INTEGRITY_CHECKS.md` + `07` §L.7 sırası. Personal library yalnız configured ve gerekli ise. |
+| Work Mode | `references/amml/WORK_MODE.md` + `references/amml/TEACHING_ENGINE.md`. Update sırasında `references/amml/ADAPTIVE_LEARNING_UPDATE.md`. State yalnız writer çıktısı kadar. |
 | Knowledge view read / write | `references/09_KNOWLEDGE_VIEW.md` + `STAY_IN_THE_LOOP.md` marker satırları + yalnız hedef section (`09` §9). Bütün dosya okunmaz. |
 
 **Default olarak ASLA otomatik yükleme:**
@@ -190,6 +200,7 @@ docs/learning/
 ├── maps/
 ├── audits/
 ├── sync/                      ← yalnız gerektiğinde (`references/08_HUMAN_SYNC_STATE.md` §3)
+├── sessions/                  ← yalnız Work Mode (`references/amml/WORK_MODE.md`)
 └── STAY_IN_THE_LOOP.md        ← yalnız içerik oluşunca (`references/09_KNOWLEDGE_VIEW.md` §2)
 ```
 
@@ -208,7 +219,7 @@ Development repository kuralı: Bu skill'in kendi geliştirme repository'sinde p
 
 ## 10. Must not
 
-- Normal project work sırasında çalışma.
+- Normal project work sırasında çalışma. İstisna: kullanıcının açtığı Work Mode.
 - Skill klasörüne project state yazma.
 - File modification time, directory listing order, filename sort veya persistent evidence olmayan çıkarım ile coverage kararı verme.
 - Chat context'i tek başına persistent coverage source kabul etme.

@@ -8,7 +8,7 @@
 
 ## Must Not
 
-- Normal project work sırasında çalışmaz.
+- Normal project work sırasında çalışmaz. İstisna: kullanıcının açtığı Work Mode (`references/amml/WORK_MODE.md`).
 - Diğer protocol dosyalarının kurallarını tekrar etmez. Pointer verir.
 
 ---
@@ -127,6 +127,8 @@ Persistence komutları (`concept`, `library`, `experiences`, `debt`) bu akışı
 | Persistence | Personal: Concept Home, Registry, Experience Map, Index. Project: `concepts/`, `experiences/`, graph `home_ref`, queue §B debt `concept_home`, view DEBT section, pass `Experience Persistence` + `## Knowledge Persistence` | Ledger, pass status, `current_stage`, `UNDERSTANDING_LOG` |
 | Understanding record | `state/UNDERSTANDING_LOG.md` (append), aynı concept'in `OPEN` debt'i → `RESOLVED` (06 §20.1) | Ledger, pass, graph, Concept Home |
 | Abandon | Pass `pass_status: ABANDONED` | Ledger, queue §B |
+| Work Mode (writer) | `sessions/<session_id>/WORK_SESSION_LOG.md`, `UNDERSTANDING_LOG` (append), queue §B (`OPEN` debt, `RESOLVED` geçişi) | Ledger, pass, graph, Concept Home, view |
+| Adaptive Learning update (writer) | `sessions/<session_id>/ADAPTIVE_LEARNING.md`, session log `NOTE_UPDATED` | Bütün authoritative state |
 | Final integrity / `/stay-in-the-loop integrity` | Yalnız `DERIVED` artifact (07 §L.1): `LEARNING_STATE`, queue §A, `HORIZONTAL_MAP`, `LIBRARY_INDEX`, `KNOWLEDGE_VIEW` section | Bütün authoritative artifact |
 
 - Ledger yalnız Discovery Commit, Scope Commit ve Completion Commit ile yazılır (02 §10).

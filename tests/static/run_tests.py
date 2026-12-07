@@ -69,6 +69,9 @@ def missing_paths():
 
 
 check("X section references resolve", broken_refs(), [])
+AMML_REF = re.compile(r"`references/amml/([A-Z_]+\.md)` §([0-9]+(?:\.[0-9]+)?)(?:–§([0-9]+))?")
+check("X AMML section references resolve", sorted({f"{f.relative_to(SKILL).as_posix()}: {m[0]} §{s}" for f in FILES
+      for m in AMML_REF.findall(text(f)) for s in (m[1], m[2]) if s and s not in headings(SKILL / "references" / "amml" / m[0])}), [])
 check("X file references exist", missing_paths(), [])
 
 # Extra - router
@@ -83,7 +86,8 @@ check("X argument hint covers commands", [c for c in ("map", "concept", "library
                                                       "abandon", "sync") if c not in hint], [])
 check("X arguments routed", [c for c in ("map", "concept", "library", "experiences", "debt", "integrity", "sync")
                              if not re.search(rf"^\| `{c}( |`)", skill_md, re.M)], [])
-check("X SKILL.md short (<= 220 lines)", len(skill_md.splitlines()) <= 220, True)
+# CLS-24: limit 220 -> 240 for the Work Mode route and the frontmatter hook.
+check("X SKILL.md short (<= 240 lines)", len(skill_md.splitlines()) <= 240, True)
 check("X final flow line", "START → COVERAGE → HUMAN SYNC → ULA → COMPLETION → MAP SYNC → KNOWLEDGE PERSISTENCE → FINAL INTEGRITY → DONE"
       in skill_md, True)
 check("X DONE defined in 01", "`DONE` anlamı: Bu Learning Pass için required pipeline ve blocking integrity checks tamamlandı."
@@ -107,7 +111,16 @@ check("X no old /learning command or .claude/skills/learning path", [f"{f.relati
 check("X no project state in skill", sorted(p.name for p in SKILL.rglob("*") if p.name in (
     "LEARNING_STATE.md", "COVERAGE_LEDGER.md", "LEARNING_QUEUE.md", "LEARNING_CONFIG.md", "SEMANTIC_GRAPH.md", "LIBRARY_INDEX.md",
     "CONCEPT_REGISTRY.md", "docs", "passes", ".learning-write-lock")), [])
-check("X only Markdown in skill", sorted({p.suffix for p in SKILL.rglob("*") if p.is_file()}), [".md"])
+# CLS-25: the production learning-state writer is Python under scripts/ only. Everything else stays Markdown.
+check("X only Markdown in skill, Python only in scripts/", sorted(p.relative_to(SKILL).as_posix() for p in SKILL.rglob("*")
+      if p.is_file() and not (p.suffix == ".md" or (p.suffix == ".py" and p.parent.name == "scripts" and p.parent.parent == SKILL))), [])
+check("X no bytecode cache in skill", sorted(p.name for p in SKILL.rglob("*") if p.name == "__pycache__" or p.suffix == ".pyc"), [])
+check("X scripts disable bytecode before sibling imports", [p.name for p in sorted((SKILL / "scripts").glob("*.py"))
+      if "import sitl_" in text(p) and text(p).find("sys.dont_write_bytecode = True") > text(p).find("import sitl_")], [])
+check("X scripts use standard library only", sorted({m for p in (SKILL / "scripts").glob("*.py")
+      for m in re.findall(r"^(?:import|from) (\w+)", text(p), re.M)} - {"argparse", "hashlib", "json", "os", "re", "subprocess",
+      "sys", "datetime", "pathlib", "sitl_contract", "sitl_notes", "sitl_session", "sitl_store"}), [])
+check("X hook always exits 0", all(s in skill_md for s in ("UserPromptSubmit", "work_mode_hook.py", "exit 0'")), True)
 check("X Graphify not required", [f.name for f in OPERATIONAL if re.search(r"graphify", text(f), re.I)], [])
 check("X no HTML output required", [f.name for f in OPERATIONAL if re.search(r"\.html\b", text(f), re.I)], [])
 # Generic HSMM/HMM terminology is allowed; development-project artifacts and provenance are not.

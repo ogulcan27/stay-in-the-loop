@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SUITES = ["phase3", "phase4", "phase5", "phase6", "phase7", "integration", "static", "isolation", "sync", "view"]
+SUITES = ["phase3", "phase4", "phase5", "phase6", "phase7", "integration", "static", "isolation", "sync", "view", "workmode"]
 DISTRIBUTION = ["distribution"]
 
 

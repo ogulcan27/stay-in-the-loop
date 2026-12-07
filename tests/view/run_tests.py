@@ -2148,4 +2148,26 @@ check("AA reference right after a ~~~ fence, an indented block and a ``` fence s
       aa_code, (AA_CODE.replace("\nevent 02 ", f"\n[event 02]{a2} "), [("event 02", "LINKED")] * 4))
 check("AA authoritative sources and artifacts unchanged", (vaa.sources() == aaS, "event 02'dedir" in (paa.root / LIGHT_A).read_text(encoding="utf-8")), (True, True))
 
+# Test AB - Learning Sessions link on Project Home (09 §3.1; CLS-25): link only, newest sessions_max, no notes -> no line
+pab = project("pab", steps=2)
+vab = View(P, pab.root)
+sync(pab, vab)
+light(pab, LIGHT_A, "x", L_LIGHT)
+write_graph(pab, 1, rn, r_edges)
+vab.on_map_sync(None)
+check("AB no session note -> no Learning Sessions line", "Learning Sessions" in blocks(vtext(pab))["INDEX"], False)
+for w in ("WS-20991201-01", "WS-20991201-02", "WS-20991202-01", "WS-20991203-01"):
+    (pab.root / "docs/learning/sessions" / w).mkdir(parents=True)
+    (pab.root / "docs/learning/sessions" / w / "ADAPTIVE_LEARNING.md").write_text("# Adaptive Learning\n", encoding="utf-8")
+(pab.root / "docs/learning/sessions/WS-20991204-01").mkdir()
+check("AB index refresh after a note", vab.update(["INDEX"]), "UPDATED")
+ab = blocks(vtext(pab))["INDEX"]
+check("AB newest sessions_max notes linked, sessions without a note skipped",
+      re.findall(r"\[(WS-[0-9-]+)\]\(sessions/\1/ADAPTIVE_LEARNING\.md\)", ab), ["WS-20991203-01", "WS-20991202-01", "WS-20991201-02"])
+check("AB line format = 09 §3.1", re.search(r"^\*\*Learning Sessions:\*\* \[<session_id>\]\(sessions/<session_id>/ADAPTIVE_LEARNING\.md\) · …$",
+      (SKILL / "references" / "09_KNOWLEDGE_VIEW.md").read_text(encoding="utf-8"), re.M) is not None, True)
+check("AB link targets exist relative to the view", [t for t in re.findall(r"\]\((sessions/[^)]+)\)", ab) if not (pab.root / "docs/learning" / t).exists()], [])
+check("AB view clean with session links", vab.integrity(vtext(pab)), [])
+check("AB Project Home keeps its other blocks", bold(ab)[:5], ["Start here:", "Human Sync", "Learning", "Knowledge Architecture:", "Open Questions / Learning Debt:"])
+
 report(RESULTS)

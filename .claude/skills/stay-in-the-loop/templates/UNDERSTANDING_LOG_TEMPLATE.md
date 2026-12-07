@@ -42,7 +42,7 @@ Concept başına, satır sırasıyla:
 Kanıt değildir:
 
 - Claude'un açıklaması, ULA artifact'i veya Concept Home içeriği.
-- Kullanıcı beyanı: "anladım", "biliyorum", "tamam".
+- Kullanıcı beyanı: "anladım", "biliyorum", "tamam", "evet", "ok", "understood", "got it", "i understand".
 - İş, coverage, pass veya persistence tamamlanması.
 - Simüle edilmiş veya Claude'un yazdığı cevap.
 

@@ -26,7 +26,7 @@ ULA gerekmeyen scope'u açık bırakmadan Completion'a taşır.
 - ULA rol dosyalarının kurallarını değiştirmez veya tekrar yazmaz. `ula/` dosyalarına pointer verir.
 - Full ULA rol dosyalarını aynı anda yüklemez.
 - Mechanism'den önce theory, theory'den önce formalism vermez.
-- Interactive quiz veya spaced repetition oturumu başlatmaz. Yalnız retrieval prompt üretir.
+- Interactive quiz veya spaced repetition oturumu başlatmaz. Yalnız retrieval prompt üretir. İş sırasında interaktif soru ve değerlendirme ULA'nın değil, Work Mode öğretim modülünün işidir (`references/amml/TEACHING_ENGINE.md`).
 
 ---
 
@@ -358,7 +358,7 @@ Revision limit:
 - Light ve Full artifact içinde retrieval prompt bulunur.
 - System Design için: Hangi constraint bu tasarımı doğurdu? Alternatif neydi? Tasarım ilk nerede kırılır? Hangi constraint değişirse başka çözüm seçilir?
 - DSA için: Pattern neydi? Naive çözüm neden yetmedi? Chosen structure neden uygundu? Time / space trade-off neydi?
-- Interactive quiz, scoring veya spaced repetition yok.
+- ULA artifact'i içinde interactive quiz, scoring veya spaced repetition yok. Work Mode'daki tek odaklı anlama sorusu bu kuralın kapsamı dışındadır; orada da scoring ve spaced repetition yoktur (`references/amml/TEACHING_ENGINE.md`, Must not).
 
 ---
 

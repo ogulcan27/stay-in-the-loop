@@ -128,7 +128,8 @@ check("A manifest file set = runtime skill", sorted(f["path"] for f in MANIFEST[
 check("A manifest sha256 = runtime skill", {f["path"]: f["sha256"] for f in MANIFEST["files"]}, V1)
 check("A manifest package_root", MANIFEST["package_root"], REL.as_posix())
 check("A entry point listed", "SKILL.md" in V1, True)
-check("A no non-markdown runtime file", [k for k in V1 if not k.endswith(".md")], [])
+check("A no non-markdown runtime file (Python writer only in scripts/)",
+      [k for k in V1 if not (k.endswith(".md") or (k.startswith("scripts/") and k.count("/") == 1 and k.endswith(".py")))], [])
 if SKILL.resolve() == DEFAULT_SKILL.resolve():
     committed = json.loads((REPO / "distribution/manifest.json").read_text(encoding="utf-8"))
     check("A repository manifest is current", committed, MANIFEST)
@@ -137,8 +138,10 @@ if SKILL.resolve() == DEFAULT_SKILL.resolve():
 names = zipfile.ZipFile(V1_ZIP).namelist()
 check("B zip entries = skill + manifest",
       sorted(names), sorted([f"{REL.as_posix()}/{k}" for k in V1] + ["distribution/manifest.json"]))
-banned = ("tests/", "docs/", ".git", "Universal_Learning_Architecture", "StudySystem", "scripts/", "__pycache__")
-check("B no tests / docs / sources / git / scripts in zip", [n for n in names if any(b in n for b in banned)], [])
+# CLS-25: the skill has its own runtime scripts/; the repository's tests/, docs/ and scripts/ stay out (root prefixes).
+banned = (".git", "Universal_Learning_Architecture", "StudySystem", "__pycache__", ".pyc")
+check("B no tests / docs / sources / git / repo scripts / bytecode in zip",
+      [n for n in names if any(b in n for b in banned) or n.startswith(("tests/", "docs/", "scripts/"))], [])
 check("B no backslash entry names", [n for n in names if "\\" in n], [])
 sums = (SRC / "dist/SHA256SUMS.txt").read_text(encoding="utf-8").split()
 check("B SHA256SUMS matches zip", sums, [sha(V1_ZIP), V1_ZIP.name])

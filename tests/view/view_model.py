@@ -740,9 +740,13 @@ class View:
         arch = f"**Knowledge Architecture:** [Knowledge Map]({P.href(P.heading['MAP'])})"
         debt = (f"**Open Questions / Learning Debt:** {part('Open Questions', 'What is still unresolved?')} · "
                 f"[Open Learning Debt]({P.href(P.heading['DEBT'])})")
+        base = self.root / Path(P.path).parent / "sessions"
+        notes = sorted((p.parent.name for p in base.glob("WS-*/ADAPTIVE_LEARNING.md")), reverse=True) if base.exists() else []
+        sessions = (["", "**Learning Sessions:** " + " · ".join(f"[{w}](sessions/{w}/ADAPTIVE_LEARNING.md)"
+                                                                for w in notes[:P.int_rule("sessions_max")])] if notes else [])
         return "\n".join(["<!-- SITL:INDEX:START -->", P.heading["INDEX"], "", start, "", "**Human Sync** — project comprehension", ""] + (hs or ["- Yok."])
                          + ["", "**Learning** — technical learning. Human Sync ≠ learned.", ""] + (kn or ["- Yok."])
-                         + ["", arch, "", debt, "<!-- SITL:INDEX:END -->"])
+                         + ["", arch, "", debt] + sessions + ["<!-- SITL:INDEX:END -->"])
 
     def model_layers(self, rd):
         """09 §5.3 parts per layer; HUMAN_VIEWS lists the shown HUMAN part names."""

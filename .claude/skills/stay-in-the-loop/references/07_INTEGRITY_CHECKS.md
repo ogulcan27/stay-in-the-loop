@@ -55,7 +55,7 @@ Ne zaman çalışır:
 | E-04 | Unknown `knowledge_priority` | FAIL | Dur. |
 | E-05 | Unknown `disposition` | FAIL | Dur. |
 | E-06 | Disposition Summary içinde `ULA_CANDIDATE` girdisi tanımlı bir `event_id` değil | FAIL | Dur. |
-| E-07 | Debt `originating_event_id` boş veya tanımlı bir event değil | FAIL | Dur. |
+| E-07 | Debt `originating_event_id` boş veya tanımlı bir event değil. Tanımlı event: pass event'i veya work session `LEARNING_EVENT`'i (`references/amml/WORK_MODE.md`, Learning debt in Work Mode) | FAIL | Dur. |
 | E-08 | Duplicate `debt_id` | FAIL | Dur. |
 | E-09 | `IMPLEMENTATION_DETAIL` priority ile `ULA_CANDIDATE` veya `KNOWLEDGE_DEBT` disposition | FAIL | Dur. |
 | E-10 | `PARTIAL.open_items` bilinmeyen bir `event_id` içeriyor | FAIL | Dur. |
@@ -348,7 +348,7 @@ Pass `COMPLETE` iken `Map Sync` veya `Experience Persistence` `BLOCKED` / `PENDI
 |---|---|---|---|
 | L-01 | `LEARNING_STATE` sayıları ledger'dan farklı (kaynak: C-08) | WARNING | rebuild `LEARNING_STATE` |
 | L-02 | Queue §A ≠ ledger `DEFERRED ∪ PARTIAL` (kaynak: C-09) | WARNING | rebuild `LEARNING_QUEUE §A` |
-| L-03 | §B debt `originating_event_id` hiçbir pass dosyasındaki event'e çözülmüyor (kaynak: E-07) | FAIL | Dur. Kullanıcı review. |
+| L-03 | §B debt `originating_event_id` hiçbir pass dosyasındaki event'e ve hiçbir work session log'undaki `LEARNING_EVENT`'e çözülmüyor (kaynak: E-07) | FAIL | Dur. Kullanıcı review. |
 | L-04 | `RESOLVED` debt: `resolution_ref` aynı concept ve `subject_ref` = `debt_id` için `DEMONSTRATED` `UA-` satırı değil. Önceki kayıt (`LE-` ref): event'in persistence'ı `COMPLETE` değil, `concept_home` registry'de veya `LOCAL_TEMPORARY` Home'larda yok, `debt_id` taşıyan node `ACTIVE` değil, veya node `home_ref` ≠ `concept_home` | FAIL | Dur. Kullanıcı review. |
 | L-05 | Pass `selected_scope` içindeki `work_unit_id` ledger'da yok | FAIL | Dur. Kullanıcı review. |
 | L-06 | Event `Work Units` kendi pass `selected_scope` dışında (kaynak: E-02) | FAIL | Dur. Kullanıcı review. |

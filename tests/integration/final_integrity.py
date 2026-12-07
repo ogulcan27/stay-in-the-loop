@@ -27,7 +27,8 @@ class Protocol:
         for r in pm.rows(gm.section("\n" + sec, "### L.5 Checks")):
             target = re.match(r"rebuild `(.+?)`", r[3])
             self.checks[r[0]] = {"severity": r[2].split()[0], "rebuild": target.group(1) if target else None,
-                                 "unreachable_warning": "erişilemiyorsa sonuç WARNING" in r[1]}
+                                 "unreachable_warning": "erişilemiyorsa sonuç WARNING" in r[1],
+                                 "session_events": "work session" in r[1] and "LEARNING_EVENT" in r[1]}
         self.u_checks = set(re.findall(r"^\| (U-\d\d) \|", t, re.M))
 
     def derived(self, artifact):
@@ -79,6 +80,13 @@ def check(env, store, ctx, session_locks=()):
     f += cm.integrity(ledger)
     f += pm.integrity(env.P7, s, d["ctx"])
     events = {e["Event ID"]: (pid, e) for pid, p in passes.items() for e in p["events"]}
+    session_events = set()
+    if L.checks.get("L-03", {}).get("session_events"):
+        for f in sorted((store.roots["P"] / "sessions").glob("*/WORK_SESSION_LOG.md")):
+            for block in f.read_text(encoding="utf-8").split("\n### ")[1:]:
+                m = re.search(r"^event_id: (\S+)$", block, re.M)
+                if block.split("\n", 1)[0].endswith("LEARNING_EVENT") and m:
+                    session_events.add(m.group(1))
     known = s.known_ids()
     pid_cfg = d["cfg"].get("project_id")
 
@@ -88,7 +96,7 @@ def check(env, store, ctx, session_locks=()):
     if set(d["queue_a"]) != {r["work_unit_id"] for r in cm.rebuild_queue(ledger)}:
         add("L-02")
     for debt in s.debts:
-        if debt["originating_event_id"] not in events:
+        if debt["originating_event_id"] not in events and debt["originating_event_id"] not in session_events:
             add("L-03")
         if debt["debt_status"] == "RESOLVED" and not debt.get("resolution_ref", "").startswith("LE-"):
             a = next((x for x in s.attempts if x["attempt_id"] == debt.get("resolution_ref")), None)

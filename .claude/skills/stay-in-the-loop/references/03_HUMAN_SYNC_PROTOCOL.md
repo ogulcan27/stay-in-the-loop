@@ -540,7 +540,7 @@ Format: `templates/LEARNING_QUEUE_TEMPLATE.md` §B.
 
 | Alan | Değer |
 |---|---|
-| `debt_id` | `KD-<learning-pass-id>-NN`. Pass içinde benzersiz. |
+| `debt_id` | `KD-<learning-pass-id>-NN`. Pass içinde benzersiz. Work Mode'da pass id yerine session id: `KD-WS-YYYYMMDD-NN-NN` (`references/amml/WORK_MODE.md`, Learning debt in Work Mode). |
 | `concept` | Canonical technical term |
 | `originating_event_id` | Debt'i doğuran `event_id`. Zorunlu. |
 | `work_unit_ids` | Event'in `work_unit_ids` değeri |

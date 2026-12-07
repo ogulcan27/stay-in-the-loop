@@ -30,8 +30,8 @@ Knowledge Debt ertelenmiş **kavramdır**. Deferred Work Unit ertelenmiş **proj
 
 | Alan | Değerler |
 |---|---|
-| `debt_id` | `KD-<learning-pass-id>-NN` |
-| `originating_event_id` | `LE-<learning-pass-id>-NN`. Zorunlu. |
+| `debt_id` | `KD-<learning-pass-id>-NN`. Work Mode: `KD-<session_id>-NN` |
+| `originating_event_id` | `LE-<learning-pass-id>-NN`. Work Mode: `LE-<session_id>-NN` (session log `LEARNING_EVENT`). Zorunlu. |
 | `priority` | `NOW` · `LATER` · `OPTIONAL` |
 | `debt_status` | `OPEN` · `RESOLVED` · `DISMISSED` |
 | `concept_home` | `CH-xxxxxxxx` (materyal hazır) veya `UNASSIGNED`. Debt kapatmaz. |
