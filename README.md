@@ -50,7 +50,7 @@ The gap shows up later: in a review of a change you cannot explain, in a bug in 
 - **Your own words are the evidence.** A lesson you were shown, "got it", finished work or a passing test does not count as understanding. Only an answer you wrote, assessed against the question it answers, does.
 - **Record only what was delivered.** A planned lesson is not a taught lesson. A lesson is recorded only after it actually reached you.
 - **One authority, many views.** One log holds what you have shown you understand. Every status table elsewhere is rebuilt from it and is never evidence.
-- **Learning does not block the work.** A question you skip becomes learning debt, not a gate, unless an acceptance criterion or your explicit instruction requires it.
+- **Prerequisites first, the rest can wait.** A concept the next technical step depends on is taught before that step, never skipped to report progress. Learning the current step does not need can be deferred as learning debt and does not block the work, unless an acceptance criterion or your explicit instruction requires it.
 - **Plain Markdown in your repository.** Readable, diffable and yours. Committing it is your choice.
 
 ## How Stay in the Loop Works
@@ -74,7 +74,7 @@ flowchart TD
 1. **Understand.** It finds project work you have not caught up on, from persistent evidence such as git commits, plan documents and issue keys, and explains it.
 2. **Learn if needed.** Only changes you must understand, and do not yet, become learning material. Routine changes are skipped.
 3. **Connect.** Concepts are linked into a per-project knowledge map.
-4. **Retain.** Reusable concepts and project experience are stored so they carry across projects.
+4. **Retain.** General knowledge gets one home in your Personal Technical Library. Project experience stays in its own project; Experience Maps index the reusable patterns across projects.
 
 A third way in, Work Mode, teaches during a real task instead of after it.
 
@@ -122,7 +122,7 @@ flowchart TD
     I -->|"work resume WS-id"| A
 ```
 
-A teaching moment comes before a step that needs a concept you lack, after a milestone, or when an answer shows a misunderstanding. Work Mode stays on for the rest of the Claude Code session, until you stop it. It never starts by itself and never carries into a new session; resuming is always explicit. A learning reply never approves commits, merges or other decisions. Ask for those directly.
+A teaching moment comes before a step that needs a concept you lack, after a milestone, or when an answer shows a misunderstanding. A step that depends on a new concept waits for your reply to its lesson. Work Mode stays on for the rest of the Claude Code session, until you stop it. It never starts by itself and never carries into a new session; resuming is always explicit. A learning reply never approves commits, merges or other decisions. Ask for those directly.
 
 ### Incremental Human Sync
 
@@ -160,7 +160,7 @@ flowchart LR
 
 **ULA** (Universal Learning Architecture) turns a real knowledge gap into a lesson, at depth L0 (map) to L4 (math). Light ULA writes a short note. Full ULA plans, builds and audits a lesson, and asks for your approval first because it costs more.
 
-**The Semantic Graph** links concepts by relations such as *requires*, *uses* and *depends on*, and is drawn as a Mermaid knowledge map. Each concept has one home, its Concept Home, optionally in a Personal Technical Library shared by your projects.
+**The Semantic Graph** links concepts by relations such as *requires*, *uses* and *depends on*, and is drawn as a Mermaid knowledge map. General knowledge lives in one Concept Home per concept, in your Personal Technical Library when configured. Project experience, such as decisions and lessons from a real task, stays in its project as Experience Notes; System Design and DSA Experience Maps in the library index those patterns across projects without copying theory into them.
 
 **Work Mode and AMML.** Work Mode brings teaching into a real task. AMML, the internal teaching module, decides when to teach, in which domain (Theory, Engineering, System Design) and how to assess your answer. System Design is the primary learning axis; data structures and algorithms appear only when they are computationally relevant.
 
@@ -291,7 +291,7 @@ Every command starts with `/stay-in-the-loop`. Typed alone, it runs the full wor
 
 - An answer in your own words: assessed.
 - "I don't know": taught again from the basics; the question stays open.
-- "Not now" or "devam": the concept becomes learning debt, and the work continues.
+- "Not now" or "devam": this concept becomes learning debt, and the work continues. Teaching stays on: each new prerequisite is judged on its own and taught before the step that needs it.
 - A question about the lesson: explained, then the question is asked again.
 - "Update the learning notes": approves a notes update. Add "closing for today" to close afterwards. "Yes" approves only as the reply to Claude's open suggestion.
 
@@ -325,10 +325,8 @@ More arguments (`show skipped`, `map debt`, `map sync`, `<work-unit-id>`) are li
 
 ### Installation details
 
-| Scope | Installs to | Available in |
-|---|---|---|
-| Project | `<project>/.claude/skills/stay-in-the-loop/` | That repository only |
-| Personal | `~/.claude/skills/stay-in-the-loop/` | All local Claude Code projects |
+- **Project scope** installs to `<project>/.claude/skills/stay-in-the-loop/` and is available in that repository only.
+- **Personal scope** installs to `~/.claude/skills/stay-in-the-loop/` and is available in all local Claude Code projects.
 
 <details>
 <summary><strong>Other ways to install, update, verify and uninstall</strong></summary>
@@ -383,7 +381,7 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Scope Personal
 - The skill engine lives in `.claude/skills/stay-in-the-loop/` and is written only by the installer. Project learning state lives in `docs/learning/` and is written by `/stay-in-the-loop`. The Personal Technical Library is configured separately (`personal_library_path`) and written only when configured.
 - Updating or uninstalling the skill does not delete project learning state or the Personal Technical Library.
 - The active project is always the directory Claude Code was started in (its git top level). Additional working directories, other repositories and the Personal Technical Library never select or replace the active project.
-- The Personal Technical Library follows *One Concept, One Home*: each concept has one canonical page that all your projects link to. Its location is set in `docs/learning/state/LEARNING_CONFIG.md`. If it is not configured, the skill asks whether to set it up, keep knowledge local to the project, or decide later.
+- The Personal Technical Library follows *One Concept, One Home*: each concept has one canonical page that all your projects link to. It holds general knowledge (Concept Homes, the Concept Registry, the Library Index) and the Experience Maps; Experience Notes stay in their projects. Its location is set in `docs/learning/state/LEARNING_CONFIG.md`. If it is not configured, the skill asks whether to set it up, keep knowledge local to the project, or decide later.
 
 </details>
 
