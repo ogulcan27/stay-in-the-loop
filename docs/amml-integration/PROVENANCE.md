@@ -29,7 +29,7 @@ Disposition: **REUSED** (rule kept, wording adapted to the skill), **ADAPTED** (
 | Runtime evidence check (quote in transcript, after question, not copied) | new | §8.2, `scripts/sitl_session.py` | NEW | S2R found status rows written without learner evidence (S2-F05); the rule is now enforced, not only instructed |
 | Five-cause audit before diagnosing the learner | SPEC §10.1; OV-Q5, M7 | §8.3 | REUSED | PROPOSED in SPEC; kept as instruction |
 | Repair with a changed representation | SPEC §10.2; OV-Q6 | §8.4 | REUSED | — |
-| No re-asking UNDERSTOOD concepts, optional probe | OV-Q7 | §9, writer `ask --probe` | REUSED + enforced | — |
+| No re-asking UNDERSTOOD concepts, optional probe | OV-Q7 | §9, writer `teach --probe` | REUSED + enforced | — |
 | Deferral creates learning debt | SPEC §8.4; OV-L1, L2, M13, W7a | §10 | ADAPTED | Debt goes to queue §B (one authority), not a pilot register (OV-L4 SUPERSEDED) |
 
 ## Work Mode (`references/amml/WORK_MODE.md`)

@@ -16,13 +16,13 @@ from pathlib import Path  # noqa: E402
 import sitl_contract as sc  # noqa: E402
 import sitl_notes as sn  # noqa: E402
 import sitl_session as ss  # noqa: E402
-from sitl_store import Blocked, Lock, commit, now, read, recover, sha  # noqa: E402
+from sitl_store import Blocked, Lock, commit, now, now_ms, read, recover, sha  # noqa: E402
 
 SKILL = Path(__file__).resolve().parent.parent
 SUBJECT = re.compile(r"^(KD-|CH-|LE-)\S+$|^-$|^auto$")
 INIT_FILES = ("LEARNING_CONFIG.md", "LEARNING_STATE.md", "COVERAGE_LEDGER.md", "LEARNING_QUEUE.md")  # SKILL.md §9
 OWNED = {"ACTIVATED", "RESUMED", "DEACTIVATED", "LEARNING_EVENT", "DEFERRED", "QUESTION", "LEARNER_RESPONSE",
-         "ASSESSMENT", "UPDATE_APPROVED", "NOTE_UPDATED", "NOTE_UNCHANGED"}
+         "ASSESSMENT", "UPDATE_APPROVED", "NOTE_UPDATED", "NOTE_UNCHANGED", "LESSON_PLANNED", "TEACHING", "REPLY"}
 
 
 def project_root(path):
@@ -130,8 +130,10 @@ def recovery_view(x):
     pending = [e["attempt"] for e in evs if e["type"] == "QUESTION" and e["attempt"] not in answered]
     concepts = {e["concept"] for e in evs if e.get("concept")}
     debts = [d["debt_id"] for d in x.state.debts if d["debt_status"] == "OPEN" and d["concept"] in concepts]
+    plan = open_plan(evs)
+    lesson = {k: plan.get(k) for k in ("id", "concept", "domain", "depth", "subject", "probe", "question")} if plan else None
     return {"last_events": [f"{e['id']} {e['type']}" for e in evs[-5:]], "pending_questions": pending, "open_debt": debts,
-            "note_revisions": len(sn.revisions_of(read(x.root, note_rel(x.ws))))}
+            "open_lesson": lesson, "note_revisions": len(sn.revisions_of(read(x.root, note_rel(x.ws))))}
 
 
 def cmd_resume(a, root):
@@ -163,6 +165,25 @@ def cmd_status(a, root):
 
 
 # --- events, learning events, debt ------------------------------------------------------
+
+def teaching_vocab():
+    """Domain codes (TEACHING_ENGINE §2) and depth labels (§3) that a TEACHING event uses."""
+    t = (SKILL / "references/amml/TEACHING_ENGINE.md").read_text(encoding="utf-8")
+    section = lambda n: t.split(f"\n## {n}. ", 1)[1].split("\n## ", 1)[0]  # noqa: E731
+    return re.findall(r"^\| [^|]+ \| `([A-Z_]+)` \|", section(2), re.M), re.findall(r"^\| (L\d) ", section(3), re.M)
+
+
+def check_teaching(a):
+    """E2 (CLS-27): a lesson plan names its concept, domain and depth.
+
+    Structure only, not teaching quality. Its TEACHING record says the lesson ended a turn and the learner wrote
+    afterwards (rule T); it is never evidence of understanding.
+    """
+    domains, depths = teaching_vocab()
+    if not a.concept or a.domain not in domains or a.depth not in depths:
+        raise Blocked(f"a lesson needs --concept, --domain one of {domains} and --depth one of {depths} "
+                      "(TEACHING_ENGINE §2, §3); its record is delivery evidence, not proof of understanding")
+
 
 def cmd_event(a, root):
     if a.type in OWNED:
@@ -244,22 +265,130 @@ def next_attempt(x):
     return f"UA-{day}-{n:02d}"
 
 
-def cmd_ask(a, root):
+REPLY_KINDS = ("ANSWER", "DEFER", "CLARIFY", "UNRELATED")  # TEACHING_ENGINE §7.1; INTERRUPT is never a learner message
+EVIDENCE_MIN = 40  # characters of a lesson's delivery excerpt after whitespace normalization (TEACHING_ENGINE §6.1)
+
+
+def open_plan(evs):
+    """The last LESSON_PLANNED of the session if no TEACHING or QUESTION records its delivery; earlier ones are superseded."""
+    plans = [e for e in evs if e["type"] == "LESSON_PLANNED"]
+    done = {e.get("lesson") for e in evs if e["type"] in ("TEACHING", "QUESTION")}
+    return plans[-1] if plans and plans[-1]["id"] not in done else None
+
+
+def recorded_messages(x):
+    """Assistant message ids already recorded as delivered, in every work session of the project (fork / replay guard)."""
+    logs = [x.log] + [read(x.root, ss.rel_log(ws)) for ws in sessions(x.root) if ws != x.ws]
+    return {e["message"] for t in logs for e in ss.events(t) if e["type"] in ("TEACHING", "QUESTION") and e.get("message")}
+
+
+def delivered(x, plan, items):
+    """(reason, response) of rule T for a plan (sitl_session.delivery) plus the project-wide message id guard."""
+    why, r, _ = ss.delivery(items, plan["planned_at"], plan.get("question"), lesson=plan.get("probe") != "yes",
+                            evidence=plan.get("evidence"))
+    if why == "OK" and r["id"] in recorded_messages(x):
+        why = "MESSAGE_ALREADY_RECORDED"
+    return why, r
+
+
+def settle(x, items):
+    """Record the open plan's delivery (TEACHING, QUESTION, PENDING row) if rule T holds. Returns (plan id, reason, attempt)."""
+    plan = open_plan(x.events())
+    if plan is None:
+        return None, None, None
+    why, r = delivered(x, plan, items)
+    if why != "OK":
+        return plan["id"], why, None
+    src = {"lesson": plan["id"], "message": r["id"], "delivered_at": r["ts"], "claude_session": ss.status(x.log)[1],
+           "delivery": "RULE_T"}
+    if plan.get("probe") != "yes":
+        x.add("TEACHING", dict({k: plan.get(k) for k in ("concept", "domain", "depth", "text", "evidence")}, **src))
+    ua = None
+    if plan.get("question"):
+        ua = next_attempt(x)
+        x.state.add_attempt({"attempt_id": ua, "recorded_at": now(), "concept": plan["concept"], "subject_ref": plan["subject"],
+                             "answer_to": "-", "question": plan["question"], "learner_evidence": "-", "outcome": "PENDING",
+                             "note": "-"})
+        x.add("QUESTION", dict({"attempt": ua, "concept": plan["concept"], "subject": plan["subject"], "domain": plan.get("domain"),
+                                "probe": plan.get("probe"), "text": plan["question"]}, **src))
+    return plan["id"], "DELIVERED", ua
+
+
+def cmd_teach(a, root):
+    """Plan the lesson and question that end this turn (CLS-27). Not a TEACHING record: delivery is settled by respond."""
     x = Ctx(root, a.session)
     x.bound(a.claude_session)
+    if a.probe and not (a.concept and a.question):
+        raise Blocked("a probe needs --concept and --question")
+    if not a.probe:
+        check_teaching(a)
+    evidence = ss._norm(a.evidence or "")
+    if a.probe and evidence:
+        raise Blocked("a probe has no lesson; --evidence is only for a lesson")
+    if not a.probe and len(evidence) < EVIDENCE_MIN:
+        raise Blocked(f"a lesson needs --evidence: a verbatim excerpt of at least {EVIDENCE_MIN} characters of the lesson text "
+                      "you send before the question; delivery is recorded only if it is in that message")
     x.check_concept(a.concept)
-    if not SUBJECT.match(a.subject):
-        raise Blocked("subject must be KD-..., CH-..., LE-..., - or auto")
-    if x.c.understanding(x.state.attempts, a.concept) == "UNDERSTOOD" and not a.probe:
+    understood = x.c.understanding(x.state.attempts, a.concept) == "UNDERSTOOD"
+    if a.probe and not understood:
+        raise Blocked(f"--probe is only for an UNDERSTOOD concept; teach '{a.concept}' with a lesson")
+    if a.question and understood and not a.probe:
         raise Blocked(f"'{a.concept}' is UNDERSTOOD; ask again only on the learner's request or as an optional probe (--probe)")
-    subject = bind_subject(x, a.concept, a.subject)
-    ua = next_attempt(x)
-    x.state.add_attempt({"attempt_id": ua, "recorded_at": now(), "concept": a.concept, "subject_ref": subject, "answer_to": "-",
-                         "question": a.question, "learner_evidence": "-", "outcome": "PENDING", "note": "-"})
-    eid = x.add("QUESTION", {"attempt": ua, "concept": a.concept, "subject": subject, "domain": a.domain,
-                             "probe": "yes" if a.probe else None, "text": a.question})
-    x.save(f"ASK {ua}")
-    return {"attempt": ua, "subject_ref": subject, "event": eid}
+    subject = None
+    if a.question:
+        if not SUBJECT.match(a.subject or "auto"):
+            raise Blocked("subject must be KD-..., CH-..., LE-..., - or auto")
+        subject = bind_subject(x, a.concept, a.subject or "auto")
+    prev = open_plan(x.events())
+    if prev:
+        try:
+            why = delivered(x, prev, ss.items_of(ss.status(x.log)[1]))[0]
+        except ValueError:
+            why = "NO_TRANSCRIPT"
+        if why == "OK":
+            raise Blocked(f"lesson {prev['id']} was delivered and the learner wrote after it; record that message with respond first")
+    eid = x.add("LESSON_PLANNED", {"concept": a.concept, "domain": a.domain, "depth": a.depth, "subject": subject,
+                                   "probe": "yes" if a.probe else None, "question": a.question, "text": a.text,
+                                   "evidence": evidence or None, "planned_at": now_ms()})
+    x.save(f"TEACH {a.session} {eid}")
+    return {"lesson": eid, "subject_ref": subject, "superseded": prev["id"] if prev else None,
+            "next": "end this turn with the lesson and the exact question as the final message; no tool call after it"}
+
+
+def anchor(e):
+    """Delivery time of a TEACHING / QUESTION event; a QUESTION written before CLS-27 counts from its record time."""
+    return e.get("delivered_at") or (e["at"] if e["type"] == "QUESTION" else None)
+
+
+def cmd_respond(a, root):
+    """Classify one learner message (TEACHING_ENGINE §7.1). Settles the open plan's delivery first, in the same save."""
+    x = Ctx(root, a.session)
+    x.bound(a.claude_session)
+    if a.kind not in REPLY_KINDS:
+        raise Blocked(f"--kind must be one of {list(REPLY_KINDS)}; an interrupt or system line is not a learner message")
+    try:
+        items = ss.items_of(ss.status(x.log)[1])
+    except ValueError as e:
+        raise Blocked(str(e))
+    plan, state, ua = settle(x, items)
+    evs = x.events()
+    anchors = [anchor(e) for e in evs if e["type"] in ("TEACHING", "QUESTION") and anchor(e)]
+    if not anchors:
+        raise Blocked(f"no delivered lesson or question in work session {a.session}"
+                      + (f"; lesson {plan} is not delivered: {state}" if plan else ""))
+    since = max(anchors, key=ss.when)
+    done = {e["message"] for e in evs if e["type"] == "REPLY"}
+    try:
+        m = ss.find_learner([i for i in items if i.get("uuid") not in done], a.quote or "", since, exact=True)
+    except ValueError:
+        raise Blocked("quote is not in an unclassified learner message sent after the latest delivered lesson"
+                      + (f"; lesson {plan} is not delivered: {state}" if state not in (None, "DELIVERED") else ""))
+    eid = x.add("REPLY", {"kind": a.kind, "message": m["uuid"], "transcript_at": m["sent"]})
+    x.save(f"RESPOND {a.session} {eid}")
+    left = [i["text"][:80] for i in items if i["k"] == "learner" and i["uuid"] not in done | {m["uuid"]}
+            and ss.when(i["sent"]) >= ss.when(since)]
+    return {"event": eid, "kind": a.kind, "lesson": plan, "delivery": state, "attempt": ua,
+            "pending_questions": recovery_view(x)["pending_questions"], "unclassified": left}
 
 
 def self_report_only(c, quote):
@@ -277,7 +406,8 @@ def cmd_assess(a, root):
     q = next((r for r in x.state.attempts if r["attempt_id"] == a.answer_to), None)
     if not q or q["outcome"] != "PENDING":
         raise Blocked(f"{a.answer_to} is not a PENDING question")
-    if not any(e["type"] == "QUESTION" and e.get("attempt") == a.answer_to for e in x.events()):
+    qe = next((e for e in x.events() if e["type"] == "QUESTION" and e.get("attempt") == a.answer_to), None)
+    if qe is None:
         raise Blocked(f"{a.answer_to} is not a question of work session {a.session}; its answer is assessed in its own context")
     x.check_concept(q["concept"])
     prior = [r["attempt_id"] for r in x.state.attempts if r["answer_to"] == a.answer_to]
@@ -292,10 +422,14 @@ def cmd_assess(a, root):
     if not a.summary.strip():
         raise Blocked("learner_evidence summary is empty")
     claude = ss.status(x.log)[1]
-    try:
-        ts = ss.verify_learner(claude, a.quote, q["recorded_at"])
+    try:  # CLS-27: anchored on the lesson's delivery; a question recorded before CLS-27 on its record time
+        m = ss.find_learner(ss.items_of(claude), a.quote, qe.get("delivered_at") or q["recorded_at"], exact="delivered_at" in qe)
     except ValueError as e:
         raise Blocked(f"learner evidence not credited: {e}")
+    ts = m["sent"]
+    if not any(e["type"] == "REPLY" and e["message"] == m["uuid"] and e["kind"] == "ANSWER" for e in x.events()):
+        raise Blocked("only a learner message classified as ANSWER is assessed (TEACHING_ENGINE §7.1); "
+                      "record it with respond --kind ANSWER first. DEFER, CLARIFY and UNRELATED messages are never assessed")
     if a.outcome == "DEMONSTRATED" and self_report_only(x.c, a.quote):
         raise Blocked("self-report is not evidence of understanding (UNDERSTANDING_LOG Evidence)")
     if a.outcome == "DEMONSTRATED" and ss.copied_from_assistant(claude, a.quote):
@@ -309,7 +443,8 @@ def cmd_assess(a, root):
     if a.outcome == "DEMONSTRATED" and d and d["debt_status"] == "OPEN":
         x.state.set_debt(d["debt_id"], debt_status="RESOLVED", resolution_ref=ua)
         resolved = d["debt_id"]
-    r = x.add("LEARNER_RESPONSE", {"answer_to": a.answer_to, "concept": q["concept"], "transcript_at": ts}, a.quote)
+    r = x.add("LEARNER_RESPONSE", {"answer_to": a.answer_to, "concept": q["concept"], "transcript_at": ts, "message": m["uuid"]},
+              a.quote)
     eid = x.add("ASSESSMENT", {"attempt": ua, "answer_to": a.answer_to, "concept": q["concept"], "outcome": a.outcome,
                                "kind": a.kind, "response": r, "resolved_debt": resolved, "request_id": rid, "note": a.note})
     x.save(f"ASSESS {ua}")
@@ -422,15 +557,20 @@ def cmd_verify(a, root):
     errs = x.c.errors(x.state.attempts, x.state.debts, x.state.debts)
     bad = []
     types = set(ss.event_types(SKILL))
+    seen = set()
     for ws in sessions(root):
         evs = ss.events(read(root, ss.rel_log(ws)))
-        if [e["id"] for e in evs] != [f"E-{i:04d}" for i in range(1, len(evs) + 1)] or any(e["type"] not in types for e in evs):
+        msgs = [(e["type"], e["message"]) for e in evs if e["type"] in ("TEACHING", "QUESTION") and e.get("message")]
+        if [e["id"] for e in evs] != [f"E-{i:04d}" for i in range(1, len(evs) + 1)] or any(e["type"] not in types for e in evs) \
+                or seen & set(msgs) or len(set(msgs)) != len(msgs):
             bad.append(ws)
+        seen |= set(msgs)
     return {"integrity": errs, "session_log_errors": bad, "result": "PASS" if not errs and not bad else "FAIL"}
 
 
 COMMANDS = {"work start": cmd_start, "work resume": cmd_resume, "work stop": cmd_stop, "work status": cmd_status,
-            "event": cmd_event, "learn-event": cmd_learn_event, "debt": cmd_debt, "ask": cmd_ask, "assess": cmd_assess,
+            "event": cmd_event, "learn-event": cmd_learn_event, "debt": cmd_debt, "teach": cmd_teach,
+            "respond": cmd_respond, "assess": cmd_assess,
             "update": cmd_update, "note": cmd_note, "verify": cmd_verify}
 
 
@@ -438,9 +578,9 @@ def parser():
     p = argparse.ArgumentParser(prog="sitl_learning.py")
     p.add_argument("command", nargs="+")
     p.add_argument("--project", required=True)
-    for opt in ("claude-session", "session", "text", "reason", "type", "concept", "domain", "ref", "event", "work-unit",
+    for opt in ("claude-session", "session", "text", "reason", "type", "concept", "domain", "depth", "ref", "event", "work-unit",
                 "explanation", "why", "priority", "subject", "question", "answer-to", "outcome", "kind", "quote", "summary",
-                "note", "request-id", "file", "action"):
+                "note", "request-id", "file", "action", "evidence"):
         p.add_argument("--" + opt, default=None)
     p.add_argument("--probe", action="store_true")
     p.add_argument("--closeout", action="store_true")

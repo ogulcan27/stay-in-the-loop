@@ -24,7 +24,8 @@ Event `### E-NNNN · <UTC time> · <TYPE>` başlığı ve `key: value` satırlar
 | `TASK` | Yetkili proje işi veya adım. | `event` |
 | `DECISION` | Proje kararı ve kaynağı. Onay yalnız kendi governance kaydında yaşar. | `event` |
 | `CONCEPT` | İşte karşılaşılan kavram. | `event` |
-| `TEACHING` | Anlatım, örnek veya referansı. Domain ve derinlik. | `event` |
+| `LESSON_PLANNED` | Turu bitirecek dersin ve sorunun Claude tarafından, son mesajdan hemen önce yapılan beyanı: concept, domain, derinlik, ders özeti (`text`), dersten aynen alıntı (`evidence`, probe'da yok), soru, `planned_at`. Öğretim kaydı değildir, teslimat kanıtı değildir, state dosyasını değiştirmez. Teslim edilmezse açık kalır; sonraki `teach` onu geçersiz kılar. | `teach` |
+| `TEACHING` | Teslim edilmiş ders (kural T): planlanan ders turu bitiren cevaptı (`end_turn`, sonrasında tool yok) ve öğrenen ondan sonra mesaj yazdı. `lesson`, `message` (assistant mesaj id'si, projede tek), `delivered_at`, `text` (Claude'un ders özeti, doğrulanmamış), `evidence` (planlanan alıntı; bu mesajda sorudan önce aynen bulundu). `evidence` içerik eşleşmesidir, ders kalitesi değildir. Kanıt temeli budur; öğrenenin metni okuduğunun veya gördüğünün kanıtı değildir, anlama kanıtı hiç değildir. Önceki sürümlerin TEACHING kayıtları değişmez ve hiçbir şeyi yetkilendirmez. | `respond` |
 | `MISCONCEPTION` | Tespit edilen yanlış fikir ve onarım. | `event` |
 | `CHECKPOINT` | Learning-update checkpoint veya güvenli durak. | `event` |
 | `ARTIFACT` | Kaynak, kod veya artifact referansı. Büyük kod bloğu yok. | `event` |
@@ -32,8 +33,9 @@ Event `### E-NNNN · <UTC time> · <TYPE>` başlığı ve `key: value` satırlar
 | `UPDATE_DEFERRED` | Kullanıcı güncellemeyi erteledi. | `event` |
 | `LEARNING_EVENT` | Work Mode learning event: `event_id` = `LE-<session_id>-NN`. | `learn-event` |
 | `DEFERRED` | Ertelenen öğrenme. Debt referansı. | `debt` |
-| `QUESTION` | Değerlendirme sorusu. `attempt` = `PENDING` `UA-` satırı. | `ask` |
-| `LEARNER_RESPONSE` | Öğrenenin gerçek cevabı, aynen. Transcript'te doğrulanmış. | `assess` |
+| `QUESTION` | Teslim edilmiş değerlendirme sorusu; dersiyle aynı transaction'da, kural T sağlanınca yazılır. `attempt` = `PENDING` `UA-` satırı; `delivered_at` cevabın en erken zamanıdır. | `respond` |
+| `REPLY` | Claude'un bir öğrenen mesajını sınıflaması: `ANSWER`, `DEFER`, `CLARIFY`, `UNRELATED` (`references/amml/TEACHING_ENGINE.md` §7.1). `message` = transcript kaydının uuid'si; her mesaj bir kez. Statü değiştirmez; yalnız `ANSWER` değerlendirilebilir. | `respond` |
+| `LEARNER_RESPONSE` | Öğrenenin gerçek cevabı, aynen. Transcript'te doğrulanmış; `ANSWER` olarak sınıflanmış mesajdan. | `assess` |
 | `ASSESSMENT` | Değerlendirme sonucu ve authoritative `UA-` referansı. | `assess` |
 | `UPDATE_APPROVED` | Kullanıcının güncelleme onayı, aynen. Transcript'te doğrulanmış; `approval_kind` (`references/amml/ADAPTIVE_LEARNING_UPDATE.md` §2). | `update approve` |
 | `NOTE_UPDATED` | `ADAPTIVE_LEARNING.md` revizyonu yazıldı; `change` türüyle. | `note` |

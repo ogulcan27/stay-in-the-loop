@@ -23,6 +23,11 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def now_ms():
+    """UTC time with milliseconds, comparable with transcript timestamps (CLS-27 lesson plan anchor)."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
 def sha(text):
     return None if text is None else hashlib.sha256(text.encode("utf-8")).hexdigest()
 
