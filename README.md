@@ -50,7 +50,7 @@ The gap shows up later: in a review of a change you cannot explain, in a bug in 
 - **Your own words are the evidence.** A lesson you were shown, "got it", finished work or a passing test does not count as understanding. Only an answer you wrote, assessed against the question it answers, does.
 - **Record only what was delivered.** A planned lesson is not a taught lesson. A lesson is recorded only after it actually reached you.
 - **One authority, many views.** One log holds what you have shown you understand. Every status table elsewhere is rebuilt from it and is never evidence.
-- **Prerequisites first, the rest can wait.** A concept the next technical step depends on is taught before that step, never skipped to report progress. Learning the current step does not need can be deferred as learning debt and does not block the work, unless an acceptance criterion or your explicit instruction requires it.
+- **Prerequisites first, the rest can wait.** A concept required by the next technical step is taught before that step. Concepts the current step does not depend on can be deferred as learning debt without blocking unrelated work, unless an acceptance criterion or your explicit instruction requires otherwise.
 - **Plain Markdown in your repository.** Readable, diffable and yours. Committing it is your choice.
 
 ## How Stay in the Loop Works
@@ -74,7 +74,7 @@ flowchart TD
 1. **Understand.** It finds project work you have not caught up on, from persistent evidence such as git commits, plan documents and issue keys, and explains it.
 2. **Learn if needed.** Only changes you must understand, and do not yet, become learning material. Routine changes are skipped.
 3. **Connect.** Concepts are linked into a per-project knowledge map.
-4. **Retain.** General knowledge gets one home in your Personal Technical Library. Project experience stays in its own project; Experience Maps index the reusable patterns across projects.
+4. **Retain.** Each general concept has one Concept Home. When the Personal Technical Library is configured, the Home lives there; otherwise, you can choose a project-local temporary Home or defer persistence. Project experience stays in its project; Experience Maps index reusable patterns across projects.
 
 A third way in, Work Mode, teaches during a real task instead of after it.
 
