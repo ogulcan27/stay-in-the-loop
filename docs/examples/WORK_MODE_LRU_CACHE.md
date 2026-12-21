@@ -6,7 +6,7 @@ This page shows the files one Work Mode session produced.
 >
 > **Sanitized.** The Claude Code session id is replaced with `<claude-session-id>`. Nothing else is changed. The skill writes learning content in Turkish with English technical terms; English translations are given below each Turkish excerpt.
 >
-> **Format note.** The run used an earlier review round of the writer. The current writer adds a `change` column (`BODY`, `STATUS`, `BODY+STATUS`) to the `Revisions` table and writes a `NOTE_UNCHANGED` event when an approved update changes nothing.
+> **Format note.** The run used an earlier review round of the writer. The current writer adds a `change` column (`BODY`, `STATUS`, `BODY+STATUS`) to the `Revisions` table and writes a `NOTE_UNCHANGED` event when an approved update changes nothing. The run also predates verified teaching delivery (CLS-27): the current writer first records a `LESSON_PLANNED` plan, writes `TEACHING` and `QUESTION` only after the lesson was delivered and the learner replied (with `delivered_at` and a verbatim lesson excerpt as `evidence`), and records a `REPLY` classification before each assessment.
 
 ## The conversation
 

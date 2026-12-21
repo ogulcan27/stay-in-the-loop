@@ -14,42 +14,44 @@
 </p>
 
 <p align="center">
+  <a href="#what-it-is">What it is</a> ·
   <a href="#why-it-exists">Why</a> ·
+  <a href="#key-principles">Principles</a> ·
   <a href="#how-stay-in-the-loop-works">How it works</a> ·
+  <a href="#main-components">Components</a> ·
   <a href="#get-started">Get started</a> ·
-  <a href="#walkthrough-one-teaching-moment">Walkthrough</a> ·
-  <a href="#design-decisions">Design decisions</a> ·
+  <a href="#basic-usage">Usage</a> ·
+  <a href="#commands">Commands</a> ·
   <a href="#status-and-limitations">Status</a> ·
   <a href="#documentation">Docs</a>
 </p>
+
+## What it is
+
+Stay in the Loop is one Claude Code skill, `/stay-in-the-loop`, for projects where an AI agent does much of the work. You start it yourself, and it:
+
+- **explains** what changed in the project and why,
+- **teaches** only the concepts you need, at the depth you need,
+- **asks** one question at a time and assesses your answer, written in your own words,
+- **keeps** what you have shown you understand, and what is still open, as plain Markdown in your project.
+
+It is for developers and data scientists who maintain AI-assisted code, and for learners who use a real project as their curriculum.
 
 ## Why it exists
 
 An AI coding agent can finish a feature faster than you can follow it. The tests pass and the project moves on, but your own picture of the system falls behind. Finishing a project and understanding it are different outcomes, and most tools only help with the first.
 
-The gap shows up later: in a review of a change you cannot explain, in a bug in code you never reasoned about, or in a design decision built on a concept you skipped. Chat history does not close it, and a generic tutorial does not know your project.
+The gap shows up later: in a review of a change you cannot explain, in a bug in code you never reasoned about, or in a design decision built on a concept you skipped. Chat history does not close it, and a generic tutorial does not know your project. Stay in the Loop works on the second outcome, using your project's own history as the material.
 
-Stay in the Loop works on the second outcome. It is one skill, `/stay-in-the-loop`, that you start yourself. It is for people who build with Claude Code and still want to own what they ship: developers and data scientists who maintain AI-assisted code, and learners who use a real project as their curriculum.
+## Key principles
 
-## What makes it different
-
-| | Ordinary AI coding help | Static documentation | Stay in the Loop |
-|---|---|---|---|
-| Explains the change you just made | Sometimes, in chat | No, written for everyone | Yes, from your project's own history |
-| Adapts to what you already know | No | No | Yes: skips known concepts, goes deeper on gaps |
-| Checks your understanding | No | No | One question at a time; your own words are the evidence |
-| Remembers across sessions | No | Fixed text | Understanding log, learning debt, knowledge file |
-| When it runs | Whenever you ask | Whenever you read it | Only when you type `/stay-in-the-loop`; no background tracking |
-
-A lesson that was shown is not counted as learned. Only an answer you wrote, assessed against the question it answers, can change what the record says you understand.
-
-**What you get**
-
-- **Human Sync:** a short, human-first explanation of what changed in the project and why.
-- **Adaptive lessons (ULA):** teaching only for the concepts you need, at depth L0 (map) to L4 (math).
-- **Work Mode:** teaching during a real task, one idea and one question at a time, without blocking the work.
-- **A learning record you can inspect:** what you have shown you understand, and what is still open, as plain Markdown in your project.
-- **A knowledge file and map:** one readable file per project with a Project Home, concept pages and a Mermaid knowledge map.
+- **You start it.** Nothing runs in the background, and no learning data is collected passively.
+- **Teach only the gaps.** Known concepts and routine changes are skipped. Lessons go deeper only where you need it.
+- **Your own words are the evidence.** A lesson you were shown, "got it", finished work or a passing test does not count as understanding. Only an answer you wrote, assessed against the question it answers, does.
+- **Record only what was delivered.** A planned lesson is not a taught lesson. A lesson is recorded only after it actually reached you.
+- **One authority, many views.** One log holds what you have shown you understand. Every status table elsewhere is rebuilt from it and is never evidence.
+- **Learning does not block the work.** A question you skip becomes learning debt, not a gate, unless an acceptance criterion or your explicit instruction requires it.
+- **Plain Markdown in your repository.** Readable, diffable and yours. Committing it is your choice.
 
 ## How Stay in the Loop Works
 
@@ -69,10 +71,12 @@ flowchart TD
     J --> K["Semantic Graph + Persistence"]
 ```
 
-- **Understand.** It finds project work you have not caught up on, from persistent evidence such as git commits, plan documents and issue keys, and explains it.
-- **Learn if needed.** Only changes you must understand, and do not yet, become learning material. Routine changes are skipped.
-- **Connect.** Concepts are linked into a per-project knowledge map.
-- **Retain.** Reusable concepts and project experience are stored so they carry across projects.
+1. **Understand.** It finds project work you have not caught up on, from persistent evidence such as git commits, plan documents and issue keys, and explains it.
+2. **Learn if needed.** Only changes you must understand, and do not yet, become learning material. Routine changes are skipped.
+3. **Connect.** Concepts are linked into a per-project knowledge map.
+4. **Retain.** Reusable concepts and project experience are stored so they carry across projects.
+
+A third way in, Work Mode, teaches during a real task instead of after it.
 
 | Mode | Purpose | Human Sync | ULA | Learning Coverage |
 |---|---|---:|---:|---:|
@@ -80,30 +84,7 @@ flowchart TD
 | `/stay-in-the-loop` | Understand and learn | Yes / reused | When needed | Normal workflow |
 | `/stay-in-the-loop work <task>` | Learn during real work | No | No | Unchanged |
 
-### The parts, one at a time
-
-- **Human Sync** explains what was done, the key terms, a mental model and why it matters. It explains; it does not teach or quiz. Decisions and evidence sit in a collapsed technical trace.
-- **ULA** (Universal Learning Architecture) turns a real knowledge gap into a lesson. Light ULA writes a short note; Full ULA plans, builds and audits a lesson, and asks for your approval first because it costs more.
-- **The Semantic Graph** links concepts by relations such as *requires*, *uses* and *depends on*, and is drawn as the knowledge map. **Persistence** gives each concept one home (a Concept Home), optionally in a Personal Technical Library shared by your projects.
-- **Work Mode** brings teaching into a real task. **AMML**, the internal teaching module, decides when to teach (for example before a step that needs a concept you lack, after a milestone, or to repair a misunderstanding), in which domain (Theory, Engineering, System Design), and how to assess your answer. Learning you defer does not block the work, unless an acceptance criterion or your explicit instruction requires it. System Design is the primary learning axis; data structures and algorithms appear only when they are computationally relevant.
-- **The learning record** is the authority: `UNDERSTANDING_LOG.md` holds questions and assessed answers, and `LEARNING_QUEUE.md` holds learning debt, the concepts you chose to defer.
-
-```mermaid
-flowchart LR
-    W["Project work"] --> HS["Human Sync: what changed and why"]
-    HS --> ULA["ULA: lessons at depth L0 to L4"]
-    W --> WM["Work Mode: teach, ask one question"]
-    WM --> LOG["Work Session Log: evidence"]
-    WM --> AUTH["Understanding Log + learning debt: authority"]
-    ULA --> AUTH
-    ULA --> SG["Semantic Graph + persistence"]
-    AUTH --> KF["STAY_IN_THE_LOOP.md: derived view"]
-    SG --> KF
-    LOG -->|"after your approval"| AL["ADAPTIVE_LEARNING.md: derived notes"]
-    AUTH --> AL
-```
-
-### How a teaching moment becomes evidence
+### From a lesson to evidence
 
 ```mermaid
 flowchart LR
@@ -114,24 +95,34 @@ flowchart LR
     K -->|"I don't know"| T["Taught again from the basics"]
     K -->|"not now"| D["Question stays open; concept becomes learning debt"]
     K -->|"a question about the lesson"| C["Explained; the question is asked again"]
+    A --> U["Understanding Log: the record"]
+    D --> Q["Learning Queue: open debt"]
+    U --> V["Knowledge file and notes: derived views"]
+    Q --> V
 ```
 
-- A lesson is recorded only after it was actually sent: in a turn-ending response with no tool call, holding the exact question and a verbatim excerpt of the lesson, followed by your message.
+- A lesson is recorded only after it was actually sent: as the last message of Claude's turn, with no tool call after it, holding the exact question and a verbatim excerpt of the planned lesson, followed by your reply.
 - Each of your messages is classified once. Only a message classified as an answer is assessed, and only against a question delivered before it. An interrupt or a system line is never treated as your message.
-- Claude decides the reply kind and the outcome. The writer enforces order, provenance and one assessment per question; it does not judge meaning.
+- Claude decides the reply kind and the outcome. The skill's writer enforces order, provenance and one assessment per question; it does not judge meaning.
 
-### Material, evidence, authority, view
+### The Work Mode lifecycle
 
-The skill keeps four kinds of learning content apart, so a good explanation is never mistaken for learning.
+```mermaid
+flowchart TD
+    S["/stay-in-the-loop work task"] --> A["Work session ACTIVE"]
+    A --> W["Claude works on your requests"]
+    W --> M{"Teaching moment?"}
+    M -->|"no"| W
+    M -->|"yes"| L["One short lesson and one question"]
+    L --> R["Your reply is classified and recorded"]
+    R --> W
+    W -->|"update the learning notes"| N["ADAPTIVE_LEARNING.md, after your approval"]
+    W -->|"work stop"| C["CLOSED: project report and learning report"]
+    W -->|"Claude Code session ends"| I["INTERRUPTED_OR_OTHER_SESSION"]
+    I -->|"work resume WS-id"| A
+```
 
-| Kind | Example | Counts as understanding? |
-|---|---|---|
-| Learning material | A lesson, a Concept Home, Claude's explanation | No |
-| Learner evidence | Your own answer, quoted exactly from the session | Only after assessment |
-| Authoritative understanding | A `DEMONSTRATED` row in `UNDERSTANDING_LOG.md` | Yes, this is the record |
-| Derived view | Status tables in `STAY_IN_THE_LOOP.md` or `ADAPTIVE_LEARNING.md` | No, they copy the record |
-
-"Understood", "ok" or "got it" is not evidence. Finished work, a finished lesson or a passing test is not evidence either.
+A teaching moment comes before a step that needs a concept you lack, after a milestone, or when an answer shows a misunderstanding. Work Mode stays on for the rest of the Claude Code session, until you stop it. It never starts by itself and never carries into a new session; resuming is always explicit. A learning reply never approves commits, merges or other decisions. Ask for those directly.
 
 ### Incremental Human Sync
 
@@ -148,17 +139,40 @@ flowchart LR
 
 Previously synchronized work is reused. Only new, stale, or dependency-affected work is processed by default.
 
+## Main components
+
+```mermaid
+flowchart LR
+    W["Project work"] --> HS["Human Sync: what changed and why"]
+    HS --> ULA["ULA: lessons at depth L0 to L4"]
+    W --> WM["Work Mode: teach, then one question"]
+    WM --> LOG["Work Session Log: evidence"]
+    WM --> AUTH["Understanding Log + learning debt: authority"]
+    ULA --> AUTH
+    ULA --> SG["Semantic Graph + persistence"]
+    AUTH --> KF["STAY_IN_THE_LOOP.md: derived view"]
+    SG --> KF
+    LOG -->|"after your approval"| AL["ADAPTIVE_LEARNING.md: derived notes"]
+    AUTH --> AL
+```
+
+**Human Sync** is a short, human-first explanation of what was done: the key terms, a mental model and why it matters. It explains; it does not teach or quiz. Decisions and evidence sit in a collapsed technical trace.
+
+**ULA** (Universal Learning Architecture) turns a real knowledge gap into a lesson, at depth L0 (map) to L4 (math). Light ULA writes a short note. Full ULA plans, builds and audits a lesson, and asks for your approval first because it costs more.
+
+**The Semantic Graph** links concepts by relations such as *requires*, *uses* and *depends on*, and is drawn as a Mermaid knowledge map. Each concept has one home, its Concept Home, optionally in a Personal Technical Library shared by your projects.
+
+**Work Mode and AMML.** Work Mode brings teaching into a real task. AMML, the internal teaching module, decides when to teach, in which domain (Theory, Engineering, System Design) and how to assess your answer. System Design is the primary learning axis; data structures and algorithms appear only when they are computationally relevant.
+
+**The learning record** is the authority. `UNDERSTANDING_LOG.md` holds questions and assessed answers; `LEARNING_QUEUE.md` holds learning debt, the concepts you chose to defer. A lesson or a Concept Home is learning material. Your answer becomes evidence only after it is assessed. Status tables in the knowledge file and the notes copy the record; they never count as evidence.
+
 ### Your learning files
 
-| File | Responsibility | Written by |
-|---|---|---|
-| `docs/learning/STAY_IN_THE_LOOP.md` | The one human-facing knowledge file for the project | The skill, section by section |
-| `docs/learning/sessions/<WS>/WORK_SESSION_LOG.md` | What happened in one Work Mode session, in order, with your exact words | The Work Mode writer only |
-| `docs/learning/sessions/<WS>/ADAPTIVE_LEARNING.md` | Your notes for one session, written only after you approve | The Work Mode writer only |
-| `docs/learning/state/UNDERSTANDING_LOG.md` | Questions and assessed answers: the authority | Learning pass or Work Mode writer |
-| `docs/learning/state/LEARNING_QUEUE.md` | Open learning debt: the authority | Learning pass or Work Mode writer |
-
-The knowledge file renders in GitHub preview, with the essentials open and details collapsed: a Project Home, Project in 60 Seconds, a Project Journey, one Human Sync section per work unit, concept pages with short Recall capsules, the knowledge map and open learning debt.
+- `docs/learning/STAY_IN_THE_LOOP.md`: the one human-facing knowledge file. It renders in GitHub preview, with the essentials open and details collapsed: a Project Home, Project in 60 Seconds, a Project Journey, one Human Sync section per work unit, concept pages with short Recall capsules, the knowledge map and open learning debt.
+- `docs/learning/state/UNDERSTANDING_LOG.md`: questions and assessed answers, the authority.
+- `docs/learning/state/LEARNING_QUEUE.md`: open learning debt, the authority.
+- `docs/learning/sessions/<WS>/WORK_SESSION_LOG.md`: what happened in one Work Mode session, in order, with your exact words.
+- `docs/learning/sessions/<WS>/ADAPTIVE_LEARNING.md`: your notes for one session, written only after you approve.
 
 Internal state files under `docs/learning/` also exist for incremental sync, checkpoints, integrity, coverage and resume. You normally do not need to read them; the knowledge file is rebuilt from that state when needed.
 
@@ -222,20 +236,17 @@ notepad install.ps1
 
 Open Claude Code in your project and type `/stay-in-the-loop`. On the first run it asks before it creates `docs/learning/`. Then it catches you up on the project work and teaches what you need.
 
-| You want to | Do this |
-|---|---|
-| Catch up and learn, after the work | `/stay-in-the-loop` |
-| Only understand what changed, no lessons | `/stay-in-the-loop sync` |
-| Learn while Claude works on a task | `/stay-in-the-loop work <task>`, then keep giving your requests as usual |
-| Answer a teaching question | Reply in your own words |
-| Say you do not know | Say so; Claude teaches it again from the basics, and the question stays open |
-| Skip a question for now | "Not now" or "devam"; the concept becomes learning debt and the work continues |
-| Turn the session into learning notes | "Update the learning notes" |
-| See, continue or close Work Mode | `/stay-in-the-loop work status`, `work resume <WS-id>`, `work stop` |
+## Basic usage
 
-Work Mode stays on for the rest of this Claude Code session, until you stop it. It never starts by itself and never carries into a new session; resuming is always explicit. A learning reply never approves commits, merges or other decisions. Ask for those directly. All commands are listed under [Commands](#commands).
+1. **Work as usual.** You and Claude Code change the project.
+2. **Catch up afterwards.** Run `/stay-in-the-loop`, or `/stay-in-the-loop sync` if you only want explanations.
+3. **Or learn while you work.** Start with `/stay-in-the-loop work <task>` and keep giving your requests as usual. At meaningful points Claude teaches one idea and asks one question, then waits.
+4. **Reply in your own words.** You can also say you do not know, ask about the lesson, or say "not now".
+5. **Keep notes.** Say "Update the learning notes" to turn the session into learning notes.
+6. **Close.** `/stay-in-the-loop work stop` reports on the project and on your learning, then closes the session.
 
-## Walkthrough: one teaching moment
+<details>
+<summary><strong>Walkthrough: one teaching moment (scripted example)</strong></summary>
 
 > **Scripted example, not a learning result.** The excerpts come from a runtime check in Claude Code 2.1.335 on a disposable project; the learner's lines were scripted test input, not a person. The skill writes learning content in Turkish with English technical terms; the dialogue is translated. Full sanitized files: [docs/examples/WORK_MODE_LRU_CACHE.md](docs/examples/WORK_MODE_LRU_CACHE.md).
 
@@ -246,43 +257,71 @@ Work Mode stays on for the rest of this Claude Code session, until you stop it. 
 5. **The answer and an honest assessment.** The scripted answer is correct about the code *with* the line, but the question asked about the code *without* it. Claude keeps the correct part, names the gap and records `NOT_DEMONSTRATED`. The concept becomes `NEEDS_REVIEW`, not `UNDERSTOOD`.
 6. **Closing for the day.** The user approves the notes and closes. The open point becomes learning debt `KD-WS-20261203-01-01`. The session log, the understanding log, the learning queue and the approved notes stay in the project.
 
-## Design decisions
+</details>
 
-Each decision trades something away. The specifications behind them are written in Turkish, with English technical terms.
+## Commands
 
-| Decision | Why | Trade-off |
-|---|---|---|
-| **You start it; nothing runs in the background** ([SKILL.md](.claude/skills/stay-in-the-loop/SKILL.md)) | You keep control of your sessions, and no learning data is collected passively | You must remember to run it; Work Mode must be resumed explicitly in a new session |
-| **Only your own words count as evidence** ([TEACHING_ENGINE](.claude/skills/stay-in-the-loop/references/amml/TEACHING_ENGINE.md)) | Self-reports, finished lessons and passing tests do not show understanding | Slower than a checkbox; whether an answer is sufficient is Claude's judgment |
-| **One authority, many views** ([Architecture](docs/amml-integration/ARCHITECTURE.md)) | Two copies of a status drift apart; views are rebuilt from the authority and are never evidence | Views must be rebuilt after a change |
-| **One writer that refuses instead of guessing** ([WORK_MODE](.claude/skills/stay-in-the-loop/references/amml/WORK_MODE.md)) | Every Work Mode record goes through one validated, atomic transaction; an invalid write is `BLOCKED` | A refusal must be resolved before the session continues |
-| **Record only what was delivered** ([TEACHING_ENGINE](.claude/skills/stay-in-the-loop/references/amml/TEACHING_ENGINE.md)) | A planned lesson is not a taught lesson; no record claims teaching that did not reach you | A lesson sent just before Claude Code closes is not recorded and is taught again after resume |
-| **Teach only the gaps** ([Master specification](.claude/skills/stay-in-the-loop/references/00_MASTER_SYSTEM_SPEC.md)) | Known concepts and routine changes cost your time; Full ULA costs many tokens | The choice of what you need relies on Claude's judgment and the record |
-| **Deferred learning does not block the work** ([WORK_MODE](.claude/skills/stay-in-the-loop/references/amml/WORK_MODE.md)) | A skipped question becomes learning debt, not a gate, unless an acceptance criterion or your explicit instruction requires the learning | Debt can accumulate if you keep deferring |
-| **Plain Markdown in your repository** ([Knowledge persistence](.claude/skills/stay-in-the-loop/references/06_KNOWLEDGE_PERSISTENCE.md)) | Readable, diffable and yours; committing it is your choice | No database queries; the map is per project |
+Every command starts with `/stay-in-the-loop`. Typed alone, it runs the full workflow. Below, the prefix is left out: `map` means `/stay-in-the-loop map`.
+
+**Catch up and learn**
+
+- *(no argument)*: explain new work and teach what you need. Asks for scope when several work units are open.
+- `sync`: explain new work only, with no lessons and no learning coverage. Add `latest`, `pending` or `catch-up` to narrow it.
+- `latest`: only the most recent work unit.
+- `pending`: return to deferred or partially covered work.
+- `catch-up`: work through all open gaps.
+- `resume`: continue an unfinished learning pass. `new` and `abandon <pass-id>` handle a pass you do not want to continue.
+
+**See what you know**
+
+- `map`: the project knowledge map. `map <node-id>` zooms into one concept; add `L1` to `L4` for a depth view.
+- `concept <concept-id>`: a concept's home page.
+- `debt`: open learning debt.
+- `library`: the Personal Technical Library.
+- `experiences`: project experience notes.
+
+**Learn while you work (Work Mode)**
+
+- `work <task>`: start Work Mode, or continue this Claude Code session's active work session.
+- `work status`: list work sessions as active, interrupted or closed.
+- `work resume <WS-id>`: continue a work session in a new Claude Code session.
+- `work stop`: report on the project and on your learning, then close.
+
+**Replies during Work Mode** (plain messages, no command)
+
+- An answer in your own words: assessed.
+- "I don't know": taught again from the basics; the question stays open.
+- "Not now" or "devam": the concept becomes learning debt, and the work continues.
+- A question about the lesson: explained, then the question is asked again.
+- "Update the learning notes": approves a notes update. Add "closing for today" to close afterwards. "Yes" approves only as the reply to Claude's open suggestion.
+
+**Keep it healthy**
+
+- `integrity`: check stored knowledge and suggest safe repairs of derived files.
+
+More arguments (`show skipped`, `map debt`, `map sync`, `<work-unit-id>`) are listed in [`SKILL.md`](.claude/skills/stay-in-the-loop/SKILL.md). Work Mode details are in [Work Mode usage](docs/amml-integration/USAGE.md).
 
 ## Status and limitations
 
-| What | Status |
-|---|---|
-| Technical implementation (Work Mode, adaptive teaching, learning records) | Accepted after independent review. The development test suites and mutation checks pass. |
-| Claude Code runtime | Work Mode checked with Claude Code 2.1.335 on Windows, on disposable projects, with a scripted learner ([runtime evidence](docs/amml-integration/RUNTIME_EVIDENCE.md)). The verified teaching delivery was checked in interactive runs with Claude Code 2.1.352 and 2.1.353 on Windows (Opus 5.5 and Sonnet 5.5), with answers written by the test operator; that evidence is not yet published in this repository. `/clear`, interactive `/resume` and macOS / Linux were not checked. |
-| Learning effectiveness | **Not demonstrated.** No study with real learners has been done. The G2 pilot gate is not approved ([readiness record](docs/amml-integration/G2_READINESS.md)). |
-| Teaching judgment | When to teach, question quality, the kind of each reply and the assessment are Claude's judgment, guided by the skill's instructions. The scripts enforce the record rules, not the judgment. |
-
-**Known limitations**
-
-- **No guarantee of learning.** The skill records evidence of understanding; it cannot make you learn, and a delivered lesson does not show that you read it.
+- **Implementation.** Accepted after independent review. The development test suites and mutation checks pass.
+- **Runtime.** Work Mode was checked with Claude Code 2.1.335 on Windows, on disposable projects, with a scripted learner ([runtime evidence](docs/amml-integration/RUNTIME_EVIDENCE.md)). The verified teaching delivery was checked in interactive runs with Claude Code 2.1.352 and 2.1.353 on Windows; that evidence is not yet published in this repository. `/clear`, interactive `/resume`, macOS and Linux were not checked.
+- **Learning effectiveness is not demonstrated.** No study with real learners has been done, and the G2 pilot gate is not approved ([readiness record](docs/amml-integration/G2_READINESS.md)). The skill records evidence of understanding; it cannot make you learn, and a delivered lesson does not show that you read it.
+- **Judgment.** When to teach, question quality, the kind of each reply and the assessment are Claude's judgment, guided by the skill's instructions. The scripts enforce the record rules, not the judgment.
 - **Language.** Generated learning content is in Turkish, with technical terms in English. A configurable output language is not available.
 - **Platform.** Claude Code only. The installer is tested only on Windows PowerShell 5.1; on macOS or Linux, copy the skill folder manually (untested).
-- **Restarts.** After Claude Code restarts, run `/stay-in-the-loop work resume <WS-id>` to continue Work Mode.
 - **Scope.** The knowledge map is per project. The Personal Technical Library is single-machine.
 - **Approval wording.** Work Mode recognises a small set of explicit update approvals and asks once when a message is unclear.
-- **Version number.** `main` and the v1.0.0 tag both report version 1.0.0; `main` has later changes that are not yet released. No GitHub Release has been published.
+- **Version.** `main` and the v1.0.0 tag both report version 1.0.0; `main` has later changes that are not yet released. No GitHub Release has been published.
 
-## Technical details
+## Documentation
 
-Everything below is optional reading.
+- [Work Mode usage](docs/amml-integration/USAGE.md): a typical session, commands, outputs and limits.
+- [Architecture](docs/amml-integration/ARCHITECTURE.md): the authority of each record, the teaching delivery lifecycle, skill files.
+- [`SKILL.md`](.claude/skills/stay-in-the-loop/SKILL.md) and [`references/`](.claude/skills/stay-in-the-loop/references/): the router and the authoritative contracts (Turkish).
+- [Integrity checks](.claude/skills/stay-in-the-loop/references/07_INTEGRITY_CHECKS.md): every rule a write must satisfy.
+- [Example session](docs/examples/WORK_MODE_LRU_CACHE.md): a sanitized Work Mode session, file by file.
+- [`CHANGELOG.md`](CHANGELOG.md) and [v1.0.0 release notes](docs/RELEASE_NOTES_v1.0.0.md): versions, following Semantic Versioning.
+- [Architecture manifest](docs/audit/V1_ARCHITECTURE_MANIFEST.md) and `docs/audit/`: historical development records.
 
 ### Installation details
 
@@ -338,27 +377,18 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Scope Personal
 
 </details>
 
-### Project state and personal knowledge
-
-| Layer | Location | Written by |
-|---|---|---|
-| Skill engine | `.claude/skills/stay-in-the-loop/` | The installer only |
-| Project learning state | `docs/learning/` in your project | `/stay-in-the-loop` |
-| Personal Technical Library | Configured separately (`personal_library_path`) | `/stay-in-the-loop`, only when configured |
-
 <details>
-<summary><strong>More on project state</strong></summary>
+<summary><strong>Project state and the Personal Technical Library</strong></summary>
 
+- The skill engine lives in `.claude/skills/stay-in-the-loop/` and is written only by the installer. Project learning state lives in `docs/learning/` and is written by `/stay-in-the-loop`. The Personal Technical Library is configured separately (`personal_library_path`) and written only when configured.
 - Updating or uninstalling the skill does not delete project learning state or the Personal Technical Library.
 - The active project is always the directory Claude Code was started in (its git top level). Additional working directories, other repositories and the Personal Technical Library never select or replace the active project.
 - The Personal Technical Library follows *One Concept, One Home*: each concept has one canonical page that all your projects link to. Its location is set in `docs/learning/state/LEARNING_CONFIG.md`. If it is not configured, the skill asks whether to set it up, keep knowledge local to the project, or decide later.
 
 </details>
 
-### Learning authority, evidence and debt
-
 <details>
-<summary><strong>Rules the records follow</strong></summary>
+<summary><strong>Rules the learning records follow</strong></summary>
 
 - `UNDERSTANDING_LOG.md` is the only record of demonstrated understanding. Rows are appended, never changed. A concept's status (`NOT_STARTED`, `IN_PROGRESS`, `NEEDS_REVIEW`, `UNDERSTOOD`) is derived from its latest assessed row.
 - `LEARNING_QUEUE.md` section B is the only record of learning debt. Debt closes only when a `DEMONSTRATED` answer refers to it.
@@ -368,72 +398,42 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Scope Personal
 
 </details>
 
-### Recovery
-
 <details>
-<summary><strong>What happens after an interruption</strong></summary>
+<summary><strong>Recovery after an interruption</strong></summary>
 
 - Learning passes can be resumed with `/stay-in-the-loop resume`; `new` and `abandon <pass-id>` handle a pass you do not want to continue.
 - Work Mode writes use a lock and a journal and are replaced atomically. After an abrupt stop, the next writer command reports `BLOCKED` with a pending transaction. If no other Claude Code session is writing, allow `recover --break-lock`.
-- `/stay-in-the-loop work resume <WS-id>` shows open lessons, open questions, open debt and the last events of a session.
+- `/stay-in-the-loop work resume <WS-id>` shows open lessons, open questions, open debt and the last events of a session. A lesson sent just before Claude Code closed is not recorded and is taught again.
 - `/stay-in-the-loop integrity` checks stored knowledge and suggests safe repairs of derived files.
 
 </details>
 
-### Commands
+<details>
+<summary><strong>Requirements and security</strong></summary>
 
-| Command | What it does |
-|---|---|
-| `/stay-in-the-loop` | Run the full learning workflow; asks for scope when several work units are open. |
-| `/stay-in-the-loop sync` | Understand project work incrementally, without ULA or learning coverage. Add `latest`, `pending` or `catch-up` to narrow it. |
-| `/stay-in-the-loop latest` | Catch up on the most recent work unit only. |
-| `/stay-in-the-loop pending` | Return to deferred or partially covered work. |
-| `/stay-in-the-loop catch-up` | Work through all open gaps. |
-| `/stay-in-the-loop resume` | Continue an unfinished learning pass. |
-| `/stay-in-the-loop map` | Show the project knowledge map. |
-| `/stay-in-the-loop map <node-id>` | Zoom into one concept (add `L1`–`L4` for a depth view). |
-| `/stay-in-the-loop concept <concept-id>` | Show a concept's home page. |
-| `/stay-in-the-loop library` | Show the Personal Technical Library. |
-| `/stay-in-the-loop experiences` | List project experience notes. |
-| `/stay-in-the-loop debt` | List open learning debt. |
-| `/stay-in-the-loop integrity` | Check stored knowledge and suggest safe repairs. |
-| `/stay-in-the-loop work <task>` | Start Work Mode. Also `work status`, `work resume <WS-id>`, `work stop`. See [Work Mode usage](docs/amml-integration/USAGE.md). |
+- **Runtime:** Claude Code with skills support. Tested with 2.1.311; Work Mode with 2.1.335; the verified teaching delivery with 2.1.352 and 2.1.353.
+- **Installer:** Windows PowerShell 5.1 or later (tested on 5.1).
+- **Work Mode:** `uv` and Python 3 on PATH; standard library only.
+- **Git:** optional; used as project evidence when present.
 
-More arguments (`show skipped`, `new`, `abandon <pass-id>`, `map debt`, `map sync`, `<work-unit-id>`) are listed in [`SKILL.md`](.claude/skills/stay-in-the-loop/SKILL.md).
+The learning workflow is Markdown instructions. Work Mode runs the skill's own local Python scripts: a read-only prompt hook, active only after you invoke the skill, and the learning-state writer. They make no network requests and change no settings. No binaries, no third-party dependencies.
 
-### Requirements and security
+Quick Install runs a remote PowerShell script. Running a remote script executes code from the referenced repository; inspect it first if you prefer, and pin a tag or commit. SHA-256 verification protects package integrity: it detects corrupted, incomplete or modified files. It is not publisher authentication, because the manifest comes from the same source.
 
-| | |
-|---|---|
-| Runtime | Claude Code with skills support. Tested with 2.1.311; Work Mode with 2.1.335; the verified teaching delivery with 2.1.352 and 2.1.353. |
-| Installer | Windows PowerShell 5.1+ (tested on 5.1) |
-| Work Mode | `uv` and Python 3 on PATH; standard library only |
-| Git | Optional; used as project evidence when present |
+</details>
 
-- The learning workflow is Markdown instructions. Work Mode runs the skill's own local Python scripts: a read-only prompt hook, active only after you invoke the skill, and the learning-state writer. They make no network requests and change no settings. No binaries, no third-party dependencies.
-- Quick Install runs a remote PowerShell script. Running a remote script executes code from the referenced repository; inspect it first if you prefer, and pin a tag or commit.
-- SHA-256 verification protects package integrity: it detects corrupted, incomplete or modified files. It is not publisher authentication, because the manifest comes from the same source.
+<details>
+<summary><strong>Repository layout</strong></summary>
 
-## Documentation
+- `.claude/skills/stay-in-the-loop/`: the skill. `SKILL.md` router, `references/` contracts (including `references/amml/`), `ula/`, `templates/`, `scripts/`.
+- `scripts/`: install, update, verify, uninstall and release scripts.
+- `distribution/manifest.json`: SHA-256 manifest of the skill package.
+- `tests/`: development test suites and mutation checks.
+- `docs/amml-integration/`: Work Mode and adaptive learning: architecture, usage, runtime evidence, readiness record.
+- `docs/audit/`: historical development audit records.
+- `docs/examples/`: example outputs.
 
-| Document | What it covers |
-|---|---|
-| [Work Mode usage](docs/amml-integration/USAGE.md) | A typical session, commands, outputs and limits |
-| [Architecture](docs/amml-integration/ARCHITECTURE.md) | Authority of each record, skill files, changed contracts |
-| [`SKILL.md`](.claude/skills/stay-in-the-loop/SKILL.md) and [`references/`](.claude/skills/stay-in-the-loop/references/) | The router and the authoritative contracts (Turkish) |
-| [Integrity checks](.claude/skills/stay-in-the-loop/references/07_INTEGRITY_CHECKS.md) | Every rule a write must satisfy |
-| [Example session](docs/examples/WORK_MODE_LRU_CACHE.md) | A sanitized Work Mode session, file by file |
-| [`CHANGELOG.md`](CHANGELOG.md) and [v1.0.0 release notes](docs/RELEASE_NOTES_v1.0.0.md) | Versions; Semantic Versioning |
-
-| Path | Contents |
-|---|---|
-| `.claude/skills/stay-in-the-loop/` | The skill: `SKILL.md` router, `references/` contracts (including `references/amml/`), `ula/`, `templates/`, `scripts/` |
-| `scripts/` | Install, update, verify, uninstall and release scripts |
-| `distribution/manifest.json` | SHA-256 manifest of the skill package |
-| `tests/` | Development test suites and mutation checks |
-| `docs/amml-integration/` | Work Mode and adaptive learning: architecture, usage, runtime evidence, readiness record |
-| `docs/audit/` | Historical development audit records |
-| `docs/examples/` | Example outputs |
+</details>
 
 ### Contributing
 
@@ -443,7 +443,7 @@ Questions and bug reports are welcome as [GitHub issues](https://github.com/ogul
 uv run --no-project python tests/run_all.py
 ```
 
-The suites cover the protocol models, end-to-end integration, a static audit, the installer (Windows PowerShell), Work Mode and mutation checks. The full run with mutations takes several hours; `--no-mutations` runs the suites only. The architecture map is in [`docs/audit/V1_ARCHITECTURE_MANIFEST.md`](docs/audit/V1_ARCHITECTURE_MANIFEST.md).
+The suites cover the protocol models, end-to-end integration, a static audit, the installer (Windows PowerShell), Work Mode and mutation checks. The full run with mutations takes several hours; `--no-mutations` runs the suites only.
 
 ## License
 
