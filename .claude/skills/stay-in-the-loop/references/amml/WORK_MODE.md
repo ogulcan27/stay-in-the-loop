@@ -36,7 +36,7 @@ Doğrulanmış davranış (Claude Code 2.1.335, izole runtime probe):
 
 Kural: Bu prompt ile `STAY IN THE LOOP WORK MODE ACTIVE` hatırlatması gelmediyse Work Mode bu turda aktif değildir. Öğretme, soru sorma, writer ile yazma. Kullanıcıya devam için komutu söyle.
 
-Instruction-only kalan davranış: ne zaman öğretileceği, cevabın yeterliliği ve sentez içeriği Claude'un yargısıdır. Writer yalnız kayıt kurallarını zorlar (§9).
+Instruction-only kalan davranış: ne zaman öğretileceği, cevabın yeterliliği (`references/amml/TEACHING_ENGINE.md` §8.5) ve sentez içeriği Claude'un yargısıdır. Writer yalnız kayıt kurallarını zorlar (§9).
 
 ## 4. Work and learning coordination
 
@@ -45,6 +45,7 @@ Instruction-only kalan davranış: ne zaman öğretileceği, cevabın yeterlili�
 - Soru sorunca turn biter. Cevap gelmeden iş devam etmez; devam ediyormuş gibi söyleme. Arka planda yetkili bir süreç varsa adını ve durumunu söyle.
 - Kullanıcı "devam" derse ve öğretimi istemiyorsa: yetkili işe devam et, kavramı debt yap, soruyu bu işte tekrarlama.
 - İş tamamlanması `UNDERSTOOD` üretmez. `UNDERSTOOD` iş tamamlanması üretmez.
+- Eksik cevap (`references/amml/TEACHING_ENGINE.md` §8.5) yetkili işi bekletmez: önce işi sürdür, hedefli takip sorusunu güvenli durakta sor.
 - Kontrol başarısızsa: raporla; o artifact üzerinde `TEACH_AFTER` yok.
 
 ## 5. Reply kinds and authority
@@ -127,6 +128,7 @@ Writer garantileri:
 
 - Kontroller yazmadan önce aday state üzerinde çalışır (`07` P-29, P-30, P-31, P-12). FAIL → write yok.
 - Kanıt sahipliği: alıntı transcript'te öğrenen mesajı olmalı (`references/amml/TEACHING_ENGINE.md` §8.2).
+- Değerlendirme kaydı: yalnız self-report alıntısı reddedilir; soru açık kalır. `NOT_DEMONSTRATED` için eksik veya yanlış zorunlu öğeyi adlandıran `--note` gerekir; not cevabı açık etmez. Aynı concept için aynı soru metni ikinci kez yazılmaz (`references/amml/TEACHING_ENGINE.md` §8.4–§8.5). Writer cevabın anlamını değerlendirmez.
 - `subject_ref` bağı: `KD-` aynı concept; `CH-` Concept Home `Canonical Name` = concept; `LE-` aynı concept'in event'i. Concept'in `OPEN` debt'i varsa soru o debt'e bağlanır.
 - Concept kimliği: yalnız biçimce farklı iki ad (büyük/küçük harf, boşluk, tire) `AMBIGUOUS` → write yok. Sessiz birleştirme yok. Rename yapılmaz (`references/06_KNOWLEDGE_PERSISTENCE.md` §14).
 - Anlama projeler arası taşınmaz. Writer yalnız active project root'a yazar.

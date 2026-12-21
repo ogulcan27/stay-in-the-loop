@@ -97,8 +97,8 @@ class Fx:
                     "--reason", "user deferred")[1]["debt"]
         return le, kd
 
-    def ask(self, ws, concept="LRU Cache", subject="auto", *more):
-        return self.w("ask", "--session", ws, "--concept", concept, "--subject", subject, "--question", "Why?", *more)
+    def ask(self, ws, concept="LRU Cache", subject="auto", *more, question="Why?"):
+        return self.w("ask", "--session", ws, "--concept", concept, "--subject", subject, "--question", question, *more)
 
     def assess(self, ws, ua, quote, outcome="DEMONSTRATED", kind="EXPLANATION", *more, **env):
         return self.w("assess", "--session", ws, "--answer-to", ua, "--outcome", outcome, "--kind", kind, "--quote", quote,

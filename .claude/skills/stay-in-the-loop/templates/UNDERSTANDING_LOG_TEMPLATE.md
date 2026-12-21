@@ -19,7 +19,7 @@ Kavram anlama statüsü yalnız bu dosyadan türetilir. Başka dosyada kopya sta
 | `answer_to` | Soru satırı: `-`. Değerlendirme satırı: aynı `concept` için `PENDING` satırının `attempt_id`'si. |
 | `learner_evidence` | Öğrenenin kendi cevabının kısa özeti. Soru satırı: `-`. Değerlendirme satırında boş olamaz. |
 | `outcome` | `PENDING` · `DEMONSTRATED` · `NOT_DEMONSTRATED` |
-| `note` | Düzeltilen yanlış fikir ve doğru fikir, kısa. Yoksa `-`. |
+| `note` | Düzeltilen yanlış fikir ve doğru fikir, kısa. `NOT_DEMONSTRATED` satırında zorunlu: eksik veya yanlış zorunlu öğenin adı; doğru cevap, beklenen değer veya çözüm yazılmaz (`references/amml/TEACHING_ENGINE.md` §8.5). Yoksa `-`. |
 
 ## Understanding status (derived)
 

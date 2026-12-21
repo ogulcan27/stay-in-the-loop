@@ -139,7 +139,7 @@ check("C duplicate retry changes no byte", fx.snapshot(), before)
 check("C reassessing an answered question -> BLOCKED", fx.assess(ws, q["attempt"], "least recently used", "NOT_DEMONSTRATED")[0], 2)
 rc, out = fx.ask(ws)
 check("C UNDERSTOOD concept is not asked again", (rc, "UNDERSTOOD" in out["reason"]), (2, True))
-check("C optional probe allowed", fx.ask(ws, "LRU Cache", "-", "--probe")[0], 0)
+check("C optional probe allowed", fx.ask(ws, "LRU Cache", "-", "--probe", question="Which key goes first in a new cache?")[0], 0)
 fx.close()
 
 # Test C2 - evidence that is not credited (state bytes unchanged)
@@ -174,9 +174,9 @@ ws = fx.start()
 le, kd = fx.debt_for(ws, "Write-Ahead Log", "THEORY")
 ua = fx.ask(ws, "Write-Ahead Log")[1]["attempt"]
 fx.say("user", "It writes the data file first and logs later.")
-rc, out = fx.assess(ws, ua, "writes the data file first", "NOT_DEMONSTRATED", "REASONING", "--note", "order reversed: log first")
+rc, out = fx.assess(ws, ua, "writes the data file first", "NOT_DEMONSTRATED", "REASONING", "--note", "Yanlış: yazma sırası ters")
 check("C3 incorrect answer -> NEEDS_REVIEW, debt OPEN", (rc, out["status"], debt_row(fx, kd)[7]), (0, "NEEDS_REVIEW", "OPEN"))
-ua2 = fx.ask(ws, "Write-Ahead Log")[1]["attempt"]
+ua2 = fx.ask(ws, "Write-Ahead Log", question="What happens if the process dies right after the log append?")[1]["attempt"]
 fx.say("user", "If the process dies after the log append, recovery replays the log, so the change is not lost.", ts="2099-01-02T00:00:00Z")
 rc, out = fx.assess(ws, ua2, "recovery replays the log", "DEMONSTRATED", "PREDICTION")
 check("C3 repaired reassessment -> UNDERSTOOD, debt RESOLVED", (rc, out["status"], debt_row(fx, kd)[7]), (0, "UNDERSTOOD", "RESOLVED"))
@@ -418,6 +418,8 @@ import review_r2  # noqa: E402
 review_r2.run(SKILL, check)
 import review_final  # noqa: E402
 review_final.run(SKILL, check)
+import assessment_completeness  # noqa: E402
+assessment_completeness.run(SKILL, check)
 
 # Extra - final integrity accepts work-session debt origin (X-6)
 use("phase3", "phase4", "phase5", "integration")

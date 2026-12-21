@@ -87,9 +87,9 @@ Kurallar:
 | 1 | **Basit**: bir iki kısa cümle |
 | 2 | **Benzetme**: bir analoji veya küçük bir görsel |
 | 3 | **Proje bağlamı**: gerçek artifact veya öğrenenin hedefi |
-| 4 | Bir ilişki hakkında tek odaklı soru (`ask`) |
+| 4 | Bir ilişki hakkında tek odaklı soru (`ask`); zorunlu öğeler soruda açık (§7) |
 | 5 | Dur ve bekle. Cevabı kendin verme. Turn biter. |
-| 6 | Akıl yürütmeyi değerlendir; önce beş-neden denetimi (§8.3) |
+| 6 | Akıl yürütmeyi değerlendir: beş-neden denetimi (§8.3), sonra her zorunlu öğe için bütünlük kontrolü (§8.5) |
 | 7 | Doğru kısmı koru; en küçük gap'i bul |
 | 8 | Temsili değiştirerek onar |
 | 9 | Cevabı vermeyen yeni bir soru ile yeniden değerlendir |
@@ -100,6 +100,9 @@ L3 ve L4 gerekince eklenir. Bir blok yaklaşık üç kavram taşır.
 ## 7. Questions
 
 - Tek soru, tek seferde. Soru sorulunca turn biter. İş devam ediyormuş gibi söyleme.
+- Zorunlu öğeler: soruyu yazmadan önce doğru cevabın içermesi gereken öğeleri belirle. Çoğu zaman bir veya iki öğe olur; örnek: "hangi key silinir" ve "bu neden LRU'ya aykırı". Her zorunlu öğe soruda açıkça istenir. Soruda istenmeyen şey zorunlu öğe değildir.
+- Opsiyonel ayrıntı (terim, ek örnek, genel bilgi) zorunlu öğe sayılmaz. Değerlendirme sonucunu değiştirmez.
+- Soru tek odaklı kalır: zorunlu öğeler aynı ilişkiye aittir (örnek: sonuç ve nedeni). Başka bir ilişki ayrı checkpoint'tir.
 - İlişki sorusu: sonuç, sahiplik, sınır, karşı-olgu, gerekçeli sınıflama.
 - Yönlendirmeyen soru. Cevap soruda görünmez.
 - Görsel–metin kontrolü: ok anlamı, gerekli alanlar, diyagram/tablo/metin/soru uyumu, varsayımsal kısım etiketli.
@@ -114,7 +117,7 @@ Kabul edilen öğrenen kanıtı (`templates/WORK_SESSION_LOG_TEMPLATE.md` Eviden
 
 - Her değerlendirme için yeni örnek zorunlu değildir.
 - Kanıt değildir: self-report ("anladım", "tamam"), Claude'un açıklaması, kopyalanmış cevap, tamamlanmış proje işi, Claude'un yazdığı cevap.
-- `DEMONSTRATED` yalnız öğrenenin kendi cevabı çalışan bir mental model gösterdiğinde. Kesin terim zorunlu değil; nedensel ilişki doğru olmalı.
+- `DEMONSTRATED` yalnız öğrenenin kendi cevabı çalışan bir mental model gösterdiğinde ve sorunun her zorunlu öğesini karşıladığında (§8.5). Kesin terim zorunlu değil; nedensel ilişki doğru olmalı.
 - Belirsiz, kısmi veya çelişkili anlama: `NOT_DEMONSTRATED`; debt açık kalır.
 
 ### 8.2 Runtime enforcement
@@ -122,7 +125,8 @@ Kabul edilen öğrenen kanıtı (`templates/WORK_SESSION_LOG_TEMPLATE.md` Eviden
 `assess` komutu şunları kontrol eder (`references/amml/WORK_MODE.md` §9):
 
 - Alıntı, bu oturumun transcript'inde sorudan sonra gönderilmiş gerçek bir öğrenen mesajında aynen var. Claude çalışırken yazılan mesaj da sayılır; zamanı gönderildiği andır. Sorudan önce gönderilen cevap kanıt değildir.
-- `DEMONSTRATED` alıntısı yalnız self-report değil ve asistan metninin kopyası değil.
+- Alıntı yalnız self-report değil; iki outcome için de. Self-report içeren gerçek bir cevap değerlendirilebilir.
+- `DEMONSTRATED` alıntısı asistan metninin kopyası değil.
 - Hedef concept ve `subject_ref` sorudan gelir; `KD-` debt yalnız kendi concept'i için kapanır.
 
 Transcript bulunamazsa kanıt kredilendirilmez. Öğrenen metni uydurulmaz.
@@ -133,10 +137,63 @@ Gap'e karar vermeden önce kontrol et: materyal hatası, soru hatası (belirsiz 
 
 ### 8.4 Repair
 
-- Her yeniden değerlendirme bir şeyi değiştirir: temsil, kapsam, örnek veya yön. Aynı soru iki kez sorulmaz.
+- Her yeniden değerlendirme bir şeyi değiştirir: temsil, kapsam, örnek veya yön. Aynı soru iki kez sorulmaz. Writer aynı concept için aynı soru metnini reddeder.
 - Precision ile correction ayrıdır: öğrenenin her ifadesi doğru kalıyorsa precision; değilse correction ve yeniden değerlendirme.
+- Eksik zorunlu öğe precision değildir. `DEMONSTRATED` satırının `note` alanına yazılmaz; sonuç `NOT_DEMONSTRATED` olur (§8.5).
 - Özet, öğrenenin cevabından daha kesin yazılmaz. Ek kesinlik `note` alanına gider.
 - İlerleme yoksa öğrenene seçenek ver: başka temsil, ara ver, öğrenmeyi ertele ve yetkili işe devam et.
+
+### 8.5 Completeness check
+
+`assess` çağırmadan önce:
+
+1. Sorunun zorunlu öğelerini soru metninden al (§7).
+2. Öğrenenin gerçek cevabını her zorunlu öğe ile ayrı karşılaştır: doğru, eksik veya yanlış. Kesin terim gerekmez; anlamca eşdeğer açıklama doğrudur.
+3. Sonucu tablodan al:
+
+| Cevap | Outcome |
+|---|---|
+| Her zorunlu öğe doğru (eşdeğer anlam yeter) | `DEMONSTRATED` |
+| En az bir zorunlu öğe eksik | `NOT_DEMONSTRATED` |
+| Bir zorunlu öğe yanlış veya cevap onunla çelişiyor | `NOT_DEMONSTRATED` |
+| Genel açıklama; sorulan soruyu cevaplamıyor | `NOT_DEMONSTRATED` |
+
+- Yalnız self-report ("anladım", "işi bitti say") kanıt değildir (§8.1). O mesajdan değerlendirme yazılmaz; soru açık kalır. Self-report bir cevapla birlikte gelirse yalnız cevap kısmı değerlendirilir.
+- `NOT_DEMONSTRATED` kaydı: `--summary` yalnız öğrenenin doğru gösterdiğini korur. `--note` eksik veya yanlış zorunlu öğeyi adlandırır. Writer notsuz `NOT_DEMONSTRATED` yazmaz.
+- Not cevabı açık etmez: doğru cevap, beklenen değer, çözüm veya cevaba götüren ipucu yazılmaz. Eksik key, değer veya sıranın kendisi nota girmez. Not dosyada kalır; öğrenen okuyabilir.
+
+| Güvenli not | Cevabı açık eden not |
+|---|---|
+| Eksik: senaryoda silinecek key adlandırılmadı | Eksik: silinecek key a |
+| Eksik: move_to_end olmayan durum cevaplanmadı | Eksik: move_to_end olmasa a front'ta kalır |
+| Yanlış: yazma sırası ters | Yanlış: önce log, sonra data dosyası |
+
+- Kısmi cevabı bütünüyle yanlış diye sunma. Önce doğru kısmı söyle, sonra eksik olan tek öğeyi.
+- Sonuç statüsü `NEEDS_REVIEW` olur. Bağlı `OPEN` debt açık kalır; writer debt'i yalnız `DEMONSTRATED` ile kapatır.
+
+Eksik cevaptan sonra hedefli onarım:
+
+1. Doğru akıl yürütmeyi koru.
+2. En küçük eksik öğeyi seç.
+3. Beş-neden denetimini yap (§8.3). Soru veya materyal gap'e neden olduysa önce onu onar.
+4. Yalnız o eksik öğe hakkında tek, yeni, odaklı soru sor (`ask`, aynı concept; açık debt varsa ona bağlanır). Orijinal soruyu tekrar etme. Numaralı alt sorular ekleme. Eksik öğe için gerekli değilse yeni bir karşılaştırma ekleme.
+   - Takip sorusu tam olarak bir cevap ister: eksik öğe. Ek sonuç, ikinci bağımsız açıklama, gereksiz karşılaştırma veya ek ara hesap istemez.
+   - Kural anlama göredir, kelimeye göre değil. "ve" verilen girdileri bağlayabilir; ikinci bir cevap istiyorsa kullanılmaz.
+5. Cevabı takip sorusundan önce veya soru içinde verme. Takip sorusu cevabı varsaymaz ve cevaba götüren ara adımın sonucunu (sıra, seçilen key, değer) söylemez; öğrenen o adımı kendisi yapar. Amaç hedefli öğrenme; yeni bir sınav değil.
+
+| Eksik öğe | Odaklı takip sorusu |
+|---|---|
+| A: senaryoda silinecek key | Kapasite 3 örneğinde move_to_end olmasaydı, d eklenince hangi key silinirdi? |
+| B: move_to_end olmayan durum | get a sırayı değiştirmeseydi, put c geldiğinde hangi key evict edilirdi? |
+
+| Takip sorusu (B) | İstenen cevap sayısı |
+|---|---|
+| put a ve put b'den sonra get a sırayı değiştirmeseydi, put c geldiğinde hangi key evict edilirdi? | 1 |
+| get a sırayı değiştirmeseydi, put c geldiğinde front'ta hangi key olurdu ve o key silinince cache'te hangi iki key kalırdı? | 2 |
+
+6. Öğrenme kabul kriteri veya kullanıcının açık talimatı değilse yetkili iş beklemez. Önce işi bu turda sürdür, takip sorusunu güvenli durakta sor (§7).
+
+Sınır: Writer cevabın anlamını değerlendirmez. Bütünlük kararı Claude'un yargısıdır. Writer yalnız kanıt sahipliğini (§8.2), yalnız self-report alıntısını, `NOT_DEMONSTRATED` notunun varlığını ve aynı sorunun tekrarını kontrol eder. Notun cevabı açık etmemesi ve takip sorusunun odağı Claude'un sorumluluğudur.
 
 ## 9. Adaptation
 

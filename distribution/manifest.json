@@ -54,11 +54,11 @@
                   },
                   {
                       "path":  "references/amml/TEACHING_ENGINE.md",
-                      "sha256":  "3fe1d7fc641f9aa325c118b31c143c1fc8b1a4bdfe88b8e9858b83c969ab87d6"
+                      "sha256":  "f05bf3f7b5260f24016967eb2841f9db35d18157a26fb20d2353ca4ff522c446"
                   },
                   {
                       "path":  "references/amml/WORK_MODE.md",
-                      "sha256":  "6b9c31237bb6ee224b7b4f10fd24402aea97ce454ec65fde000fb863928ef5eb"
+                      "sha256":  "a21796b3a457b3d5641d58b5dc92861a8a5f8774625e3667f3fdd8670166d9a8"
                   },
                   {
                       "path":  "scripts/sitl_contract.py",
@@ -66,7 +66,7 @@
                   },
                   {
                       "path":  "scripts/sitl_learning.py",
-                      "sha256":  "ae7045823b4e7f69b35f170b983ce9e477bbf755b19a4c0e7ff8171ad2d24340"
+                      "sha256":  "36a6ddba2b96b09374385392069b52d19476b9b3a6bbb39df3ca6d07c3a4a2b6"
                   },
                   {
                       "path":  "scripts/sitl_notes.py",
@@ -174,7 +174,7 @@
                   },
                   {
                       "path":  "templates/UNDERSTANDING_LOG_TEMPLATE.md",
-                      "sha256":  "5be042e3356261c93900305373e1cfa489e047e42c87e837f23941aed92dc1c2"
+                      "sha256":  "a34d0613b4a18cd01a55183d4a4e0ea33b14a083042561f36756295c1edd7563"
                   },
                   {
                       "path":  "templates/WORK_SESSION_LOG_TEMPLATE.md",

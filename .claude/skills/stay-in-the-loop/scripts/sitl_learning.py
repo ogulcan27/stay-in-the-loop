@@ -253,6 +253,11 @@ def cmd_ask(a, root):
     if x.c.understanding(x.state.attempts, a.concept) == "UNDERSTOOD" and not a.probe:
         raise Blocked(f"'{a.concept}' is UNDERSTOOD; ask again only on the learner's request or as an optional probe (--probe)")
     subject = bind_subject(x, a.concept, a.subject)
+    asked = [r["attempt_id"] for r in x.state.attempts
+             if r["concept"] == a.concept and r["answer_to"] == "-" and plain(r["question"]) == plain(a.question)]
+    if asked:
+        raise Blocked(f"this question was already asked as {asked}; a reassessment asks a new question about the missing "
+                      "requirement (TEACHING_ENGINE §8.4)")
     ua = next_attempt(x)
     x.state.add_attempt({"attempt_id": ua, "recorded_at": now(), "concept": a.concept, "subject_ref": subject, "answer_to": "-",
                          "question": a.question, "learner_evidence": "-", "outcome": "PENDING", "note": "-"})
@@ -262,8 +267,13 @@ def cmd_ask(a, root):
     return {"attempt": ua, "subject_ref": subject, "event": eid}
 
 
+def plain(text):
+    """Text compared by words only: case, spacing and punctuation ignored."""
+    return " ".join(re.sub(r"[^\w\s]", " ", text.casefold()).split())
+
+
 def self_report_only(c, quote):
-    words = re.sub(r"[^\w\s]", " ", quote.casefold()).split()
+    words = plain(quote).split()
     return not words or " ".join(words) in c.self_report or all(w in {t for s in c.self_report for t in s.split()} for w in words)
 
 
@@ -291,13 +301,16 @@ def cmd_assess(a, root):
         raise Blocked(f"evidence kind must be one of {kinds}")
     if not a.summary.strip():
         raise Blocked("learner_evidence summary is empty")
+    if a.outcome == "NOT_DEMONSTRATED" and not (a.note or "").strip():
+        raise Blocked("NOT_DEMONSTRATED needs --note naming the missing or incorrect essential requirement (TEACHING_ENGINE §8.5)")
     claude = ss.status(x.log)[1]
     try:
         ts = ss.verify_learner(claude, a.quote, q["recorded_at"])
     except ValueError as e:
         raise Blocked(f"learner evidence not credited: {e}")
-    if a.outcome == "DEMONSTRATED" and self_report_only(x.c, a.quote):
-        raise Blocked("self-report is not evidence of understanding (UNDERSTANDING_LOG Evidence)")
+    if self_report_only(x.c, a.quote):
+        raise Blocked("self-report is not an answer: no assessment is written and the question stays open "
+                      "(TEACHING_ENGINE §8.5)")
     if a.outcome == "DEMONSTRATED" and ss.copied_from_assistant(claude, a.quote):
         raise Blocked("the answer is a copy of assistant text; it is not learner evidence")
     ua = next_attempt(x)
