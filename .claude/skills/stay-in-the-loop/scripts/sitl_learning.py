@@ -60,6 +60,12 @@ class Ctx:
     def events(self):
         return ss.events(self.log)
 
+    def links(self):
+        """follow_up_of ('-' = unlinked) of every QUESTION event that has it, in all work sessions; this session from its unsaved log."""
+        logs = [read(self.root, ss.rel_log(ws)) for ws in sessions(self.root) if ws != self.ws] + [self.log]
+        evs = [e for text in logs if text for e in ss.events(text)]
+        return {e["attempt"]: e["follow_up_of"] for e in evs if e["type"] == "QUESTION" and e.get("follow_up_of")}
+
     def add(self, typ, fields, quote=None):
         try:
             self.log, eid = ss.append(self.log, now(), typ, fields, quote)
@@ -86,7 +92,7 @@ class Ctx:
             raise Blocked(f"{err} (07; no understanding is transferred between identities)")
 
     def save(self, op, extra=()):
-        errs = self.c.errors(self.state.attempts, self.state.debts, self.prev_debts)
+        errs = self.c.errors(self.state.attempts, self.state.debts, self.prev_debts, self.links())
         if errs:
             raise Blocked(f"integrity {errs}: write refused")
         writes = {sc.QUEUE: self.state.queue}
@@ -265,7 +271,7 @@ def next_attempt(x):
     return f"UA-{day}-{n:02d}"
 
 
-REPLY_KINDS = ("ANSWER", "DEFER", "CLARIFY", "UNRELATED")  # TEACHING_ENGINE §7.1; INTERRUPT is never a learner message
+REPLY_KINDS = ("ANSWER", "DEFER", "CLARIFY", "UNRELATED", "SELF_REPORT")  # TEACHING_ENGINE §7.1; INTERRUPT is never a learner message
 EVIDENCE_MIN = 40  # characters of a lesson's delivery excerpt after whitespace normalization (TEACHING_ENGINE §6.1)
 
 
@@ -300,11 +306,12 @@ def settle(x, items):
     if why != "OK":
         return plan["id"], why, None
     src = {"lesson": plan["id"], "message": r["id"], "delivered_at": r["ts"], "claude_session": ss.status(x.log)[1],
-           "delivery": "RULE_T"}
+           "delivery": "RULE_T", "follow_up_of": plan.get("follow_up_of")}
     if plan.get("probe") != "yes":
         x.add("TEACHING", dict({k: plan.get(k) for k in ("concept", "domain", "depth", "text", "evidence")}, **src))
     ua = None
     if plan.get("question"):
+        src["follow_up_of"] = src.get("follow_up_of") or "-"  # explicit: an unlinked question closes no gap (TEACHING_ENGINE §8.5)
         ua = next_attempt(x)
         x.state.add_attempt({"attempt_id": ua, "recorded_at": now(), "concept": plan["concept"], "subject_ref": plan["subject"],
                              "answer_to": "-", "question": plan["question"], "learner_evidence": "-", "outcome": "PENDING",
@@ -314,12 +321,34 @@ def settle(x, items):
     return plan["id"], "DELIVERED", ua
 
 
+def check_follow_up(x, concept, ref):
+    """R3 D-A: --follow-up names a question of the concept answered NOT_DEMONSTRATED whose gap is open (TEACHING_ENGINE §8.5)."""
+    rows = x.state.attempts
+    q = next((r for r in rows if r["attempt_id"] == ref), None)
+    if q is None:
+        raise Blocked(f"--follow-up {ref} is not a question in UNDERSTANDING_LOG")
+    if q["answer_to"] != "-":
+        raise Blocked(f"--follow-up {ref} is an assessment row; name the question it answered ({q['answer_to']})")
+    if q["concept"] != concept:
+        raise Blocked(f"--follow-up {ref} is a question of another concept ('{q['concept']}')")
+    answers = [i for i, r in enumerate(rows) if r["answer_to"] == ref]
+    if not answers:
+        raise Blocked(f"--follow-up {ref} is still PENDING; a follow-up repairs an answer assessed NOT_DEMONSTRATED")
+    if rows[answers[0]]["outcome"] != "NOT_DEMONSTRATED":
+        raise Blocked(f"--follow-up {ref} was assessed DEMONSTRATED; a follow-up repairs a NOT_DEMONSTRATED answer")
+    if ref not in sc.open_gaps(rows, concept, x.links()):
+        raise Blocked(f"--follow-up {ref}: its gap was superseded by a DEMONSTRATED answer in its own follow-up chain; "
+                      "name an open gap")
+
+
 def cmd_teach(a, root):
     """Plan the lesson and question that end this turn (CLS-27). Not a TEACHING record: delivery is settled by respond."""
     x = Ctx(root, a.session)
     x.bound(a.claude_session)
     if a.probe and not (a.concept and a.question):
         raise Blocked("a probe needs --concept and --question")
+    if a.follow_up and (a.probe or not a.question):
+        raise Blocked("--follow-up is only for a lesson with a new question; not with --probe or a lesson-only plan (TEACHING_ENGINE §8.5)")
     if not a.probe:
         check_teaching(a)
     evidence = ss._norm(a.evidence or "")
@@ -329,7 +358,8 @@ def cmd_teach(a, root):
         raise Blocked(f"a lesson needs --evidence: a verbatim excerpt of at least {EVIDENCE_MIN} characters of the lesson text "
                       "you send before the question; delivery is recorded only if it is in that message")
     x.check_concept(a.concept)
-    understood = x.c.understanding(x.state.attempts, a.concept) == "UNDERSTOOD"
+    status = x.c.understanding(x.state.attempts, a.concept, x.links())
+    understood = status == "UNDERSTOOD"
     if a.probe and not understood:
         raise Blocked(f"--probe is only for an UNDERSTOOD concept; teach '{a.concept}' with a lesson")
     if a.question and understood and not a.probe:
@@ -339,6 +369,16 @@ def cmd_teach(a, root):
         if not SUBJECT.match(a.subject or "auto"):
             raise Blocked("subject must be KD-..., CH-..., LE-..., - or auto")
         subject = bind_subject(x, a.concept, a.subject or "auto")
+        asked = [r["attempt_id"] for r in x.state.attempts
+                 if r["concept"] == a.concept and r["answer_to"] == "-" and plain(r["question"]) == plain(a.question)]
+        if asked:
+            raise Blocked(f"this question was already asked as {asked}; a reassessment asks a new question about the missing "
+                          "requirement, and an open question is restated after a lesson-only repair (TEACHING_ENGINE §8.4-§8.6)")
+        if a.follow_up:
+            check_follow_up(x, a.concept, a.follow_up)
+        elif status == "NEEDS_REVIEW":
+            raise Blocked(f"'{a.concept}' is NEEDS_REVIEW: a new question needs --follow-up UA-... naming the question whose "
+                          "NOT_DEMONSTRATED answer it repairs (TEACHING_ENGINE §8.5)")
     prev = open_plan(x.events())
     if prev:
         try:
@@ -349,7 +389,7 @@ def cmd_teach(a, root):
             raise Blocked(f"lesson {prev['id']} was delivered and the learner wrote after it; record that message with respond first")
     eid = x.add("LESSON_PLANNED", {"concept": a.concept, "domain": a.domain, "depth": a.depth, "subject": subject,
                                    "probe": "yes" if a.probe else None, "question": a.question, "text": a.text,
-                                   "evidence": evidence or None, "planned_at": now_ms()})
+                                   "evidence": evidence or None, "follow_up_of": a.follow_up, "planned_at": now_ms()})
     x.save(f"TEACH {a.session} {eid}")
     return {"lesson": eid, "subject_ref": subject, "superseded": prev["id"] if prev else None,
             "next": "end this turn with the lesson and the exact question as the final message; no tool call after it"}
@@ -391,9 +431,20 @@ def cmd_respond(a, root):
             "pending_questions": recovery_view(x)["pending_questions"], "unclassified": left}
 
 
+def fold(text):
+    """Turkish-aware case fold (R3 D-F): Unicode case folding, dotless ı as i, combining dot U+0307 removed."""
+    return text.casefold().replace("ı", "i").replace("\u0307", "")
+
+
+def plain(text):
+    """Text compared by words only: case (fold), spacing and punctuation ignored."""
+    return " ".join(re.sub(r"[^\w\s]|_", " ", fold(text)).split())
+
+
 def self_report_only(c, quote):
-    words = re.sub(r"[^\w\s]", " ", quote.casefold()).split()
-    return not words or " ".join(words) in c.self_report or all(w in {t for s in c.self_report for t in s.split()} for w in words)
+    """The quote only reports understanding (UNDERSTANDING_LOG Evidence phrases); both sides folded the same way."""
+    words, said = plain(quote).split(), {plain(s) for s in c.self_report}
+    return not words or " ".join(words) in said or all(w in {t for s in said for t in s.split()} for w in words)
 
 
 def cmd_assess(a, root):
@@ -429,18 +480,25 @@ def cmd_assess(a, root):
     ts = m["sent"]
     if not any(e["type"] == "REPLY" and e["message"] == m["uuid"] and e["kind"] == "ANSWER" for e in x.events()):
         raise Blocked("only a learner message classified as ANSWER is assessed (TEACHING_ENGINE §7.1); "
-                      "record it with respond --kind ANSWER first. DEFER, CLARIFY and UNRELATED messages are never assessed")
-    if a.outcome == "DEMONSTRATED" and self_report_only(x.c, a.quote):
-        raise Blocked("self-report is not evidence of understanding (UNDERSTANDING_LOG Evidence)")
+                      "record it with respond --kind ANSWER first. DEFER, CLARIFY, UNRELATED and SELF_REPORT messages are never assessed")
+    if self_report_only(x.c, a.quote):
+        raise Blocked("self-report is not an answer: no assessment is written and the question stays open "
+                      "(TEACHING_ENGINE §8.5)")
     if a.outcome == "DEMONSTRATED" and ss.copied_from_assistant(claude, a.quote):
         raise Blocked("the answer is a copy of assistant text; it is not learner evidence")
+    if a.outcome == "NOT_DEMONSTRATED" and not (a.note or "").strip():
+        raise Blocked("NOT_DEMONSTRATED needs --note naming the missing or incorrect essential requirement (TEACHING_ENGINE §8.5)")
     ua = next_attempt(x)
-    x.state.add_attempt({"attempt_id": ua, "recorded_at": now(), "concept": q["concept"], "subject_ref": q["subject_ref"],
-                         "answer_to": a.answer_to, "question": "-", "learner_evidence": a.summary, "outcome": a.outcome,
-                         "note": a.note or "-"})
+    row = {"attempt_id": ua, "recorded_at": now(), "concept": q["concept"], "subject_ref": q["subject_ref"],
+           "answer_to": a.answer_to, "question": "-", "learner_evidence": a.summary, "outcome": a.outcome, "note": a.note or "-"}
+    status = x.c.understanding(x.state.attempts + [row], q["concept"], x.links())
+    later = [d["debt_id"] for d in x.state.debts if d["concept"] == q["concept"] and d["debt_status"] == "OPEN"]
+    if status == "UNDERSTOOD" and later and not q["subject_ref"].startswith("KD-"):  # NF-1: deferred after the question
+        row["subject_ref"] = later[0]
+    x.state.add_attempt(row)
     resolved = None
-    d = next((d for d in x.state.debts if d["debt_id"] == q["subject_ref"]), None)
-    if a.outcome == "DEMONSTRATED" and d and d["debt_status"] == "OPEN":
+    d = next((d for d in x.state.debts if d["debt_id"] == row["subject_ref"]), None)
+    if status == "UNDERSTOOD" and d and d["debt_status"] == "OPEN":  # option (ii): the debt waits for the last open gap
         x.state.set_debt(d["debt_id"], debt_status="RESOLVED", resolution_ref=ua)
         resolved = d["debt_id"]
     r = x.add("LEARNER_RESPONSE", {"answer_to": a.answer_to, "concept": q["concept"], "transcript_at": ts, "message": m["uuid"]},
@@ -448,8 +506,7 @@ def cmd_assess(a, root):
     eid = x.add("ASSESSMENT", {"attempt": ua, "answer_to": a.answer_to, "concept": q["concept"], "outcome": a.outcome,
                                "kind": a.kind, "response": r, "resolved_debt": resolved, "request_id": rid, "note": a.note})
     x.save(f"ASSESS {ua}")
-    return {"attempt": ua, "outcome": a.outcome, "status": x.c.understanding(x.state.attempts, q["concept"]),
-            "resolved_debt": resolved, "event": eid}
+    return {"attempt": ua, "outcome": a.outcome, "status": status, "resolved_debt": resolved, "event": eid}
 
 
 # --- adaptive learning update -----------------------------------------------------------
@@ -528,7 +585,7 @@ def cmd_note(a, root):
     if errs:
         raise Blocked(f"candidate rejected: {errs}")
     existing = read(root, note_rel(a.session))
-    status_table = sn.derived_status(x.c, x.state, sn.session_concepts(evs))
+    status_table = sn.derived_status(x.c, x.state, sn.session_concepts(evs), x.links())
     change = sn.change_of(existing, body, status_table)
     revs = sn.revisions_of(existing)
     if change is None:  # same body and derived status / debt: no revision, but the request is complete
@@ -540,7 +597,7 @@ def cmd_note(a, root):
     text = sn.compose(a.session, project_id(root), body, status_table, revs)
     eid = x.add("NOTE_UPDATED", {"revision": revs[-1]["revision"], "approval": approvals[-1]["id"], "body_sha256": revs[-1]["sha"],
                                  "change": change})
-    errs = x.c.errors(x.state.attempts, x.state.debts, x.prev_debts)
+    errs = x.c.errors(x.state.attempts, x.state.debts, x.prev_debts, x.links())
     if errs:
         raise Blocked(f"integrity {errs}: write refused")
     commit(root, {note_rel(a.session): text, ss.rel_log(a.session): x.log}, f"NOTE {a.session}")
@@ -554,7 +611,7 @@ def cmd_note(a, root):
 
 def cmd_verify(a, root):
     x = Ctx(root)
-    errs = x.c.errors(x.state.attempts, x.state.debts, x.state.debts)
+    errs = x.c.errors(x.state.attempts, x.state.debts, x.state.debts, x.links())
     bad = []
     types = set(ss.event_types(SKILL))
     seen = set()
@@ -580,7 +637,7 @@ def parser():
     p.add_argument("--project", required=True)
     for opt in ("claude-session", "session", "text", "reason", "type", "concept", "domain", "depth", "ref", "event", "work-unit",
                 "explanation", "why", "priority", "subject", "question", "answer-to", "outcome", "kind", "quote", "summary",
-                "note", "request-id", "file", "action", "evidence"):
+                "note", "request-id", "file", "action", "evidence", "follow-up"):
         p.add_argument("--" + opt, default=None)
     p.add_argument("--probe", action="store_true")
     p.add_argument("--closeout", action="store_true")

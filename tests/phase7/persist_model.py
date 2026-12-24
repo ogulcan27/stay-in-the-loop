@@ -767,34 +767,92 @@ def resolve_debt(P, store, ctx, debt_id, attempt_id):
 
 
 def record_attempt(P, store, ctx, row):
-    """Append one UNDERSTANDING_LOG row. DEMONSTRATED resolves the OPEN debt named by subject_ref in the same write (06 §20.1)."""
+    """Append one UNDERSTANDING_LOG row (06 §20.1). A question states its link in note; the default is unlinked.
+
+    The DEMONSTRATED row that makes the concept UNDERSTOOD resolves the OPEN debt named by subject_ref in the same write.
+    """
     cur = State.load(P, store, ctx)
     s = copy.deepcopy(cur)
-    s.attempts.append(dict(row))
-    if row["outcome"] == "DEMONSTRATED":
+    s.attempts.append(dict(row, note=UNLINKED) if row["answer_to"] == "-" and row["note"] == "-" else dict(row))
+    if row["outcome"] == "DEMONSTRATED" and understanding(P, s.attempts, row["concept"]) == "UNDERSTOOD":
         for d in s.debts:
             if d["debt_id"] == row["subject_ref"] and d["debt_status"] == "OPEN":
                 d.update({"debt_status": "RESOLVED", "resolution_ref": row["attempt_id"]})
     return commit(P, store, ctx, render_state_files(P, s, ctx), cur)
 
 
-def understanding(P, attempts, concept):
-    """Derived understanding status of one concept (UNDERSTANDING_LOG template)."""
+UNLINKED = "follow_up_of: -"
+
+
+def noted_link(a):
+    """Link state in a question row's note: an attempt id, '-' (unlinked) or None (no mark)."""
+    key, _, ref = a["note"].partition(": ")
+    return ref if key == "follow_up_of" and (ref == "-" or ref.startswith("UA-")) else None
+
+
+def stated_links(attempts, links):
+    """Links of all questions that are not old: QUESTION links and note marks; from the first of them on, every question."""
+    questions = [a for a in attempts if a["answer_to"] == "-"]
+    marks = [n for n, a in enumerate(questions) if noted_link(a) or links.get(a["attempt_id"])]
+    first = marks[0] if marks else len(questions)
+    found = {a["attempt_id"]: links.get(a["attempt_id"]) or noted_link(a) for a in questions}
+    return {a["attempt_id"]: found[a["attempt_id"]] or "-" for n, a in enumerate(questions) if found[a["attempt_id"]] or n >= first}
+
+
+def open_gaps(attempts, concept, links=None):
+    """NOT_DEMONSTRATED questions of the concept whose gap no DEMONSTRATED answer closed (UNDERSTANDING_LOG template).
+
+    Closing answer: a question whose follow_up_of chain (links) reaches the gap; the link '-' (explicitly unlinked) reaches
+    none. Old records only (question missing from stated_links): a question asked after the gap was assessed.
+    """
+    links = stated_links(attempts, links or {})
+    rows = [a for a in attempts if a["concept"] == concept]
+    asked_at = {a["attempt_id"]: n for n, a in enumerate(rows)}
+    first = {}
+    for n, a in enumerate(rows):
+        if a["answer_to"] != "-" and a["answer_to"] not in first:
+            first[a["answer_to"]] = (n, a["outcome"])
+    gaps = [g for g, (_, o) in first.items() if o == "NOT_DEMONSTRATED"]
+
+    def reaches(q, g):
+        seen = set()
+        while q and q not in seen:
+            if q == g:
+                return True
+            seen.add(q)
+            q = links.get(q)
+        return False
+
+    def closes(q, g):
+        if first[q][1] != "DEMONSTRATED":
+            return False
+        return reaches(q, g) if q in links else asked_at.get(q, -1) > first[g][0]
+
+    return [g for g in gaps if not any(closes(q, g) for q in first)]
+
+
+def understanding(P, attempts, concept, links=None):
+    """Derived understanding status of one concept (UNDERSTANDING_LOG template): NEEDS_REVIEW while a gap is open."""
     rs = [a for a in attempts if a["concept"] == concept]
     done = [a for a in rs if a["answer_to"] != "-"]
+    if open_gaps(attempts, concept, links):
+        return P.ua_status["NOT_DEMONSTRATED"]
     return P.ua_status[done[-1]["outcome"] if done else ("PENDING" if rs else None)]
 
 
 def attempt_errors(P, attempts, debts):
     """Attempt rows that break the UNDERSTANDING_LOG structure or subject binding (07 P-29)."""
     bad, seen, kd = [], {}, {d["debt_id"]: d["concept"] for d in debts}
+    resolved_by = {d["debt_id"]: d.get("resolution_ref") for d in debts}
     for a in attempts:
         q = seen.get(a["answer_to"])
         if a["attempt_id"] in seen or a["outcome"] not in P.ua_outcomes:
             bad.append(a["attempt_id"])
         elif a["subject_ref"].startswith("KD-") and kd.get(a["subject_ref"]) != a["concept"]:
             bad.append(a["attempt_id"])
-        elif q and q["subject_ref"] != a["subject_ref"]:
+        elif q and q["subject_ref"] != a["subject_ref"] and not (
+                a["outcome"] == "DEMONSTRATED" and not q["subject_ref"].startswith("KD-")
+                and resolved_by.get(a["subject_ref"]) == a["attempt_id"]):  # NF-1 late binding
             bad.append(a["attempt_id"])
         elif a["outcome"] == "PENDING" and a["answer_to"] != "-":
             bad.append(a["attempt_id"])
@@ -945,6 +1003,9 @@ def integrity(P, s, ctx, prev=None, personal=False):
     if s.index and s.index != build_index(P, s):
         add("P-24", "WARNING")
     if prev is not None:
+        known = {a["attempt_id"] for a in prev.attempts}
+        if any(a["answer_to"] == "-" and a["attempt_id"] not in known and noted_link(a) is None for a in s.attempts):
+            add("P-29")
         old_debts = {d["debt_id"]: d for d in prev.debts}
         for d in s.debts:
             o = old_debts.get(d["debt_id"], {})

@@ -39,7 +39,7 @@ Kural: Aktivasyon turu hariç, bu prompt ile `STAY IN THE LOOP WORK MODE ACTIVE`
 
 Aktivasyon turu: `/stay-in-the-loop work ...` veya `work resume` çağrısı ve writer'ın OK sonucu Work Mode'u o turda başlatır; hatırlatma gerekmez (§2). Hatırlatma sonraki prompt'lar, compaction sonrası ve oturum sürekliliği içindir.
 
-Instruction-only kalan davranış: ön koşul keşfi, ne zaman öğretileceği, öğretimin kalitesi, cevabın yeterliliği ve sentez içeriği Claude'un yargısıdır. Writer yalnız kayıt kurallarını zorlar (§9): ders planının yapısı, kural T teslimatı ve öğrenen mesajı türlerinin geçişleri dahil; öğretim kalitesi ve mesajın anlamı hariç.
+Instruction-only kalan davranış: ön koşul keşfi, ne zaman öğretileceği, öğretimin kalitesi, cevabın yeterliliği (`references/amml/TEACHING_ENGINE.md` §8.5) ve sentez içeriği Claude'un yargısıdır. Writer yalnız kayıt kurallarını zorlar (§9): ders planının yapısı, kural T teslimatı ve öğrenen mesajı türlerinin geçişleri dahil; öğretim kalitesi ve mesajın anlamı hariç.
 
 ## 4. Work and learning coordination
 
@@ -49,13 +49,15 @@ Instruction-only kalan davranış: ön koşul keşfi, ne zaman öğretileceği, 
 - Gerekli bir ön koşul, iş ilerlemesi raporlamak için atlanmaz. Öğrenme sırasını kullanıcı seçmez; açıklamayı tekrar tekrar istemesi gerekmez.
 - Soru sorunca turn biter. Cevap gelmeden iş devam etmez; devam ediyormuş gibi söyleme. Arka planda yetkili bir süreç varsa adını ve durumunu söyle.
 - Öğrenen bir öğretim checkpoint'inde (ders veya açık soru) "devam" derse yalnız o checkpoint'in kavramı ertelenir:
-  - Mesaj `respond --kind DEFER` ile kaydedilir; soru `PENDING` kalır ve sonra cevaplanabilir. O kavram debt olur (`learn-event` + `debt`). Açık soru bu işte tekrar sorulmaz.
+  - Mesaj `respond --kind DEFER` ile kaydedilir; soru `PENDING` kalır ve sonra cevaplanabilir. O kavram debt olur (`learn-event` + `debt`). Açık soru bu işte tekrar sorulmaz. Öğrenen sonra cevaplarsa cevap aynı orijinal soruya göre değerlendirilir; kavramı `UNDERSTOOD` yapan `DEMONSTRATED` cevap o debt'i kapatır (`templates/UNDERSTANDING_LOG_TEMPLATE.md` `subject_ref`, geç bağ).
+  - Karışık mesajda açık atlama kazanır; "devam" kelimesinin geçmesi veya alıntılanması atlama değildir. "Bilmiyorum" atlama değildir: onarım dersi ve aynı açık soru (`references/amml/TEACHING_ENGINE.md` §7.1, §8.6).
   - Öğretim oturumun geri kalanında kapanmaz. Sonraki her bilgiye dayalı adımda ön koşul keşfi ve öğret/ertele kararı yeniden çalışır (`references/amml/TEACHING_ENGINE.md` §4.1–§4.2).
   - Yeni bir ön koşul önceki "devam"dan bağımsız değerlendirilir. Gerekiyorsa öğretilir; ertelenirse kendi gerekçesiyle kaydedilir.
 - "Devam", "devam et", "continue" ve eşdeğerleri yalnız onaylı görev ve milestone içinde devamı yetkilendirir (§5):
   - Başka bir milestone başlatmaz, kapsamı genişletmez, projenin önceki kısıtlarını değiştirmez.
   - Yetkili iş bittiyse dur; sonucu ve sıradaki milestone'u raporla. Sıradaki milestone açık talimat olmadan implement edilmez.
 - İş tamamlanması `UNDERSTOOD` üretmez. `UNDERSTOOD` iş tamamlanması üretmez.
+- Eksik cevap (`references/amml/TEACHING_ENGINE.md` §8.5) ona dayanmayan yetkili işi bekletmez: önce işi sürdür, hedefli takip sorusunu güvenli durakta sor. Eksik öğeye dayanan adım, öğe öğrenilene veya açıkça ertelenene (`learn-event` + `debt`) kadar yapılmaz (`references/amml/TEACHING_ENGINE.md` §4.1–§4.2).
 - Kontrol başarısızsa: raporla; o artifact üzerinde `TEACH_AFTER` yok.
 
 ## 5. Reply kinds and authority
@@ -86,7 +88,7 @@ Instruction-only kalan davranış: ön koşul keşfi, ne zaman öğretileceği, 
 | Kaynak / kod referansı | `event --type ARTIFACT --ref <path>` |
 | Öğrenme fırsatı | `learn-event` |
 | Ertelenen öğrenme | `debt` |
-| Açık ders veya soru varken öğrenenin her mesajı, bir kez (`references/amml/TEACHING_ENGINE.md` §7.1) | `respond --kind ANSWER/DEFER/CLARIFY/UNRELATED --quote "<alıntı>"` |
+| Açık ders veya soru varken öğrenenin her mesajı, bir kez (`references/amml/TEACHING_ENGINE.md` §7.1) | `respond --kind ANSWER/DEFER/CLARIFY/UNRELATED/SELF_REPORT --quote "<alıntı>"` |
 | `ANSWER` olarak sınıflanmış cevap + değerlendirme | `assess` |
 | Milestone | `event --type CHECKPOINT` |
 
@@ -126,9 +128,9 @@ uv run --no-project python "<skill dir>/scripts/sitl_learning.py" <command> --pr
 | `event` | `--session --type --text [--concept --domain --ref]` | Session event. `TEACHING`, `QUESTION`, `REPLY`, `LESSON_PLANNED` yazamaz |
 | `learn-event` | `--session --concept --domain --text` | `LEARNING_EVENT` |
 | `debt` | `--session --event --priority --explanation --why --reason [--work-unit]` | Queue §B `OPEN` + `DEFERRED` |
-| `teach` | `--session --concept --domain --depth --text --evidence [--question --subject KD-…/CH-…/LE-…/-/auto]`, veya `--probe --concept --question` (`--evidence` yok) | `LESSON_PLANNED` (öğretim kaydı değil); önceki teslim edilmemiş planı geçersiz kılar |
-| `respond` | `--session --kind ANSWER/DEFER/CLARIFY/UNRELATED --quote` | Önce açık planın teslimatı (kural T): `TEACHING` + `QUESTION` + `UNDERSTANDING_LOG` `PENDING`, bir kez. Sonra `REPLY`. Çıktı: `attempt`, `pending_questions`, `unclassified` |
-| `assess` | `--session --answer-to UA-… --outcome --kind --quote --summary [--note --request-id]` | Yalnız `ANSWER` mesajı. `UNDERSTANDING_LOG` değerlendirme; aynı transaction'da bağlı `OPEN` debt → `RESOLVED`; `LEARNER_RESPONSE` + `ASSESSMENT` |
+| `teach` | `--session --concept --domain --depth --text --evidence [--question --subject KD-…/CH-…/LE-…/-/auto --follow-up UA-…]`, veya `--probe --concept --question` (`--evidence` yok) | `LESSON_PLANNED` (öğretim kaydı değil); önceki teslim edilmemiş planı geçersiz kılar. Kayıtlı soru metni aynı concept için reddedilir; `NEEDS_REVIEW` kavramda yeni soru `--follow-up` ister |
+| `respond` | `--session --kind ANSWER/DEFER/CLARIFY/UNRELATED/SELF_REPORT --quote` | Önce açık planın teslimatı (kural T): `TEACHING` + `QUESTION` + `UNDERSTANDING_LOG` `PENDING`, bir kez. Sonra `REPLY`. Çıktı: `attempt`, `pending_questions`, `unclassified` |
+| `assess` | `--session --answer-to UA-… --outcome --kind --quote --summary [--note --request-id]` | Yalnız `ANSWER` mesajı; yalnız self-report alıntısı reddedilir; `NOT_DEMONSTRATED` `--note` ister. `UNDERSTANDING_LOG` değerlendirme; aynı transaction'da bağlı `OPEN` debt → `RESOLVED`; `LEARNER_RESPONSE` + `ASSESSMENT` |
 | `update` | `--session --action suggest/defer/approve [--quote --closeout --text]` | Update event |
 | `note` | `--session --file <candidate>` | `ADAPTIVE_LEARNING.md` + `NOTE_UPDATED`; no-op ise yalnız `NOTE_UNCHANGED` |
 | `verify` | — | Okur: P-29/P-30/P-31/P-12 ve session log yapısı |
@@ -140,6 +142,9 @@ Writer garantileri:
 
 - Kontroller yazmadan önce aday state üzerinde çalışır (`07` P-29, P-30, P-31, P-12). FAIL → write yok.
 - Kanıt sahipliği: alıntı transcript'te öğrenen mesajı olmalı (`references/amml/TEACHING_ENGINE.md` §8.2).
+- Değerlendirme kaydı: yalnız self-report alıntısı reddedilir; soru açık kalır. `NOT_DEMONSTRATED` için eksik veya yanlış zorunlu öğeyi adlandıran `--note` gerekir; not cevabı açık etmez. Aynı concept için aynı soru metni ikinci kez yazılmaz (`references/amml/TEACHING_ENGINE.md` §8.4–§8.5). Writer cevabın anlamını değerlendirmez.
+- Takip bağı: `teach --follow-up UA-…` aynı concept'in `NOT_DEMONSTRATED` değerlendirilmiş, gap'i açık (kendi takip zincirindeki bir `DEMONSTRATED` ile kapanmamış) soru satırını adlandırır; `LESSON_PLANNED`, `TEACHING` ve `QUESTION` kayıtlarına `follow_up_of` yazılır. Debt açmaz; açık debt varsa soru ona bağlanır. Kavram, açık gap kaldıkça `NEEDS_REVIEW` kalır (`references/amml/TEACHING_ENGINE.md` §8.5).
+- `SELF_REPORT` mesajı teslimatı bir kez kaydeder; soru `PENDING` kalır, değerlendirme yazılmaz. Onarım dersi `--question` olmadan planlanır ve yeni soru yazmaz (`references/amml/TEACHING_ENGINE.md` §8.6).
 - Ders, soru ve cevap (CLS-27, kural T): `teach` yalnız plan yazar (`--concept`, `--domain` §2 kodu, `--depth` L0–L4 zorunlu; `UNDERSTOOD` kavrama soru yalnız `--probe`). `TEACHING` ve `QUESTION` yalnız `respond` yazar, planlanan ders kural T'yi sağlayınca (`references/amml/TEACHING_ENGINE.md` §6.1): plandan sonraki ilk cevap turu bitirdi, tool yok, soru aynen ve önünde ders; dersin `--evidence` parçası aynı cevapta sorudan önce aynen geçiyor (boşluk normalize; en az 40 karakter) ve TEACHING'e `evidence` olarak yazılır; sonraki ilk kayıt öğrenen mesajı, cevap tamamlandıktan sonra gönderilmiş; mesaj id'si projede kayıtlı değil. Kanıt temeli budur: öğrenenin metni okuduğunun veya gördüğünün kanıtı değildir, anlama kanıtı hiç değildir. Öğrenen mesajı transcript yapısından tanınır (`promptSource`); kesinti, bildirim ve sistem satırı öğrenen mesajı değildir. Her öğrenen mesajı bir kez sınıflanır; yalnız `ANSWER` `assess` edilir; `assess` dersin `delivered_at` zamanına göre ölçer. Mesajın türünü writer anlamaz; tür Claude'un yargısıdır (`references/amml/TEACHING_ENGINE.md` §7.1). Eski TEACHING kayıtları ve teslimat alanı olmayan eski sorular değişmez; eski `PENDING` soru kendi kayıt zamanına göre cevaplanabilir.
 - `subject_ref` bağı: `KD-` aynı concept; `CH-` Concept Home `Canonical Name` = concept; `LE-` aynı concept'in event'i. Concept'in `OPEN` debt'i varsa soru o debt'e bağlanır.
 - Concept kimliği: yalnız biçimce farklı iki ad (büyük/küçük harf, boşluk, tire) `AMBIGUOUS` → write yok. Sessiz birleştirme yok. Rename yapılmaz (`references/06_KNOWLEDGE_PERSISTENCE.md` §14).

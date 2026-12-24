@@ -151,18 +151,19 @@ class Fx:
     def respond(self, ws, quote, kind="ANSWER", cs=CS):
         return self.w("respond", "--session", ws, "--kind", kind, "--quote", quote, cs=cs)
 
-    def ask(self, ws, concept="LRU Cache", subject="auto", *more, reply=WAIT, kind="DEFER"):
+    def ask(self, ws, concept="LRU Cache", subject="auto", *more, question=QUESTION, reply=WAIT, kind="DEFER"):
         """Teach, deliver and let the learner reply: plan, turn-ending lesson, learner message, respond.
 
         Returns (exit code, respond JSON) with "attempt" = the PENDING question. The default reply defers ("not now"),
-        so the question stays open for an answer the test sends later. A refused plan returns the teach result.
+        so the question stays open for an answer the test sends later. A refused plan returns the teach result. A test that
+        asks the same concept twice passes a new question: the writer refuses a repeated question (TEACHING_ENGINE §8.4).
         """
         ev = () if "--probe" in more else ("--evidence", LESSON)  # a probe has no lesson
         rc, out = self.w("teach", "--session", ws, "--concept", concept, "--domain", "ENGINEERING", "--depth", "L1",
-                         "--text", "lesson summary", *ev, "--question", QUESTION, "--subject", subject, *more)
+                         "--text", "lesson summary", *ev, "--question", question, "--subject", subject, *more)
         if rc:
             return rc, out
-        self.lesson()
+        self.lesson(question)
         self.say("user", reply)
         rc, r = self.respond(ws, reply, kind)
         return rc, dict(r, subject_ref=out.get("subject_ref"))

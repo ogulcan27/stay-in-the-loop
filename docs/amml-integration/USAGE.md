@@ -10,7 +10,7 @@ Prerequisite: the project has `docs/learning/state/LEARNING_QUEUE.md` (run `/sta
 
 1. Claude starts a work session (`WS-YYYYMMDD-NN`) and says so in one line.
 2. Claude does the authorized work. At meaningful points it teaches briefly (Theory, Engineering or System Design) and may ask **one** question. The lesson and the question are Claude's last message; the turn then ends. The lesson is recorded only after it was delivered this way and you replied.
-3. Claude classifies each of your messages once: an answer, a deferral, a question about the lesson, or something unrelated. Only an answer is assessed. A correct explanation resolves the matching learning debt. "Understood" or "ok" is not evidence.
+3. Claude classifies each of your messages once: an answer, a bare self-report, a deferral, a question about the lesson, or something unrelated. Only an answer is assessed. A correct explanation resolves the matching learning debt once the concept has no open gap. "Understood" or "ok" is not evidence.
 4. "I don't know" → Claude teaches it again from the basics; the question stays open. A question about the lesson → Claude explains, then asks the same question again.
 5. "Not now" → the concept becomes learning debt. Work continues.
 6. A learning reply never authorizes commits, Jira moves or decisions. Say those explicitly.

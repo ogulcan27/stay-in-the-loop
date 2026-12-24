@@ -374,7 +374,7 @@ check("U misconception -> NEEDS_REVIEW, debt OPEN", (understanding(P, ust().atte
       ("NEEDS_REVIEW", "OPEN"))
 ok, f = resolve_debt(P, SK, CK, "KD-LP-1-01", "UA-20261202-02")
 check("U resolve with NOT_DEMONSTRATED refused", (ok, ust().debts[0]["debt_status"]), (False, "OPEN"))
-record_attempt(P, SK, CK, ua("UA-20261202-03", "PENDING"))
+record_attempt(P, SK, CK, dict(ua("UA-20261202-03", "PENDING"), note="follow_up_of: UA-20261202-01"))
 snapU = SK.snapshot()
 ok, f = record_attempt(P, SK, CK, ua("UA-20261202-04", "DEMONSTRATED", "UA-20261202-03", "Grafikte yakın düğümlere atlayarak arar."))
 su = ust()
@@ -587,6 +587,55 @@ check("T old name resolves via ALIAS", resolve(P, st_, {"concept": {"name": "Que
       ("ALIAS", CH))
 fT = integrity(P, st_, CA)
 check("T no FAIL; stale pointer label WARNING", (codes(fT), "P-24" in codes(fT, "WARNING")), (set(), True))
+
+# Test NB - link state of questions recorded outside Work Mode (UNDERSTANDING_LOG note, 07 P-29)
+SN, CN = setup("enn", "PRJ-a8a8a8a8", "Enn")
+
+
+def nst():
+    s = State.load(P, SN, CN)
+    return understanding(P, s.attempts, "Vector Index"), s.debts[0]["debt_status"], s.debts[0]["resolution_ref"]
+
+
+def nask(n, note="-"):
+    return record_attempt(P, SN, CN, dict(ua(f"UA-20261202-{n}", "PENDING"), note=note))
+
+
+def nanswer(n, q, outcome):
+    return record_attempt(P, SN, CN, ua(f"UA-20261202-{n}", outcome, f"UA-20261202-{q}", "Kendi cevabı."))
+
+
+def nnotes():
+    return [a["note"] for a in State.load(P, SN, CN).attempts if a["answer_to"] == "-"]
+
+
+SN.write(QUEUE, doc("Learning Queue", "B. Knowledge Debt", P.debt_cols, [vdebt(1, "Vector Index")]))
+nask("31")
+nanswer("32", "31", "NOT_DEMONSTRATED")
+nask("33")
+check("NB a new unlinked question is recorded as explicitly unlinked", nnotes(), ["follow_up_of: -"] * 2)
+ok, f = nanswer("34", "33", "DEMONSTRATED")
+check("NB its DEMONSTRATED answer is recorded but leaves the first gap open: NEEDS_REVIEW, debt OPEN", (ok, nst()),
+      (True, ("NEEDS_REVIEW", "OPEN", "-")))
+snapN, s_n = SN.snapshot(), State.load(P, SN, CN)
+s_n.attempts.append(ua("UA-20261202-35", "PENDING"))
+ok, f = commit(P, SN, CN, render_state_files(P, s_n, CN), State.load(P, SN, CN))
+check("NB a new question without a link state is refused (P-29), nothing written", (ok, codes(f), SN.snapshot() == snapN), (False, {"P-29"}, True))
+nask("35", "follow_up_of: UA-20261202-31")
+ok, f = nanswer("36", "35", "DEMONSTRATED")
+check("NB the first gap's own follow-up closes it and the debt", (ok, nst()), (True, ("UNDERSTOOD", "RESOLVED", "UA-20261202-36")))
+
+SN, CN = setup("enn_old", "PRJ-a9a9a9a9", "Enn old")
+OLD_N = [ua("UA-20261202-41", "PENDING"), ua("UA-20261202-42", "NOT_DEMONSTRATED", "UA-20261202-41", "Yanlış fikir."),
+         ua("UA-20261202-43", "PENDING"), ua("UA-20261202-44", "DEMONSTRATED", "UA-20261202-43", "Kendi cevabı.")]
+SN.write(QUEUE, doc("Learning Queue", "B. Knowledge Debt", P.debt_cols,
+                    [dict(vdebt(1, "Vector Index"), debt_status="RESOLVED", resolution_ref="UA-20261202-44")]))
+SN.write(UALOG, doc("Understanding Log", "Attempts", P.ua_cols, OLD_N))
+check("NB old rows without a link state stay valid: UNDERSTOOD, integrity clean", (nst(), codes(integrity(P, State.load(P, SN, CN), CN))),
+      (("UNDERSTOOD", "RESOLVED", "UA-20261202-44"), set()))
+ok, f = nask("45")
+check("NB a later write beside old rows is accepted; old rows unchanged, status kept", (ok, State.load(P, SN, CN).attempts[:4], nst()[0]),
+      (True, OLD_N, "UNDERSTOOD"))
 
 # Test W - rename keeps evidence identity (06 §14.1, §20.1)
 sw = State.load(P, SM, CM)

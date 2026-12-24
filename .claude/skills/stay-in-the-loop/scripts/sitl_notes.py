@@ -91,11 +91,11 @@ def validate(policy, body, log_events, attempt_ids):
     return errs
 
 
-def derived_status(contract, state, concepts):
+def derived_status(contract, state, concepts, links=None):
     rows = ["| concept | status | open debt |", "|---|---|---|"]
     for c in sorted(concepts):
         debt = ", ".join(d["debt_id"] for d in state.debts if d["concept"] == c and d["debt_status"] == "OPEN") or "-"
-        rows.append(f"| {c} | {contract.understanding(state.attempts, c)} | {debt} |")
+        rows.append(f"| {c} | {contract.understanding(state.attempts, c, links)} | {debt} |")
     return "\n".join(rows)
 
 

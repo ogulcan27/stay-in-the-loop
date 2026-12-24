@@ -109,8 +109,10 @@ def f02(skill, check):
     fx.teach(ws, "Bloom Filter")
     rc, out = fx.ask(ws, "Bloom Filter", "CH-bbbb0001")
     check("F02 one ACTIVE + one MERGED identity: valid CH binding kept", (rc, out["subject_ref"]), (0, "CH-bbbb0001"))
-    fx.teach(ws, "Bloom Filter")
-    check("F02 MERGED identity cannot be a subject", fx.ask(ws, "Bloom Filter", "CH-bbbb0002")[0], 2)
+    q2 = "Why can a Bloom filter report a false 'yes' but never a false 'no'?"  # a new question: the first one is recorded
+    fx.teach(ws, "Bloom Filter", question=q2)
+    rc, out = fx.ask(ws, "Bloom Filter", "CH-bbbb0002", question=q2)
+    check("F02 MERGED identity cannot be a subject", (rc, "is not an ACTIVE concept identity" in reason(out)), (2, True))
     rc, out = fx.ask(ws, "Approximate Set", "-")
     check("F02 concept name = alias of another identity -> BLOCKED (P-06)", (rc, "P-06" in reason(out)), (2, True))
     pass_event(fx, "LE-LP01-01")

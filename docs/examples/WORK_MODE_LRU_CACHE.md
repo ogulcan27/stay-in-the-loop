@@ -143,7 +143,7 @@ The only record of demonstrated understanding. A status is derived from its rows
 | UA-20261203-01 | LRU recency order | - | - | PENDING |
 | UA-20261203-02 | LRU recency order | UA-20261203-01 | Explains that move_to_end marks most recent and front eviction then removes least recent in O(1) | NOT_DEMONSTRATED |
 
-Some columns are left out. Derived status: `NEEDS_REVIEW`. A later `DEMONSTRATED` row would make it `UNDERSTOOD`.
+Some columns are left out. Derived status: `NEEDS_REVIEW`. A `DEMONSTRATED` answer to a follow-up of this question would make it `UNDERSTOOD`.
 
 ### `docs/learning/state/LEARNING_QUEUE.md` §B (authority for learning debt)
 

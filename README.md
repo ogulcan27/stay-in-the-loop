@@ -388,7 +388,7 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -Scope Personal
 <details>
 <summary><strong>Rules the learning records follow</strong></summary>
 
-- `UNDERSTANDING_LOG.md` is the only record of demonstrated understanding. Rows are appended, never changed. A concept's status (`NOT_STARTED`, `IN_PROGRESS`, `NEEDS_REVIEW`, `UNDERSTOOD`) is derived from its latest assessed row.
+- `UNDERSTANDING_LOG.md` is the only record of demonstrated understanding. Rows are appended, never changed. A concept's status (`NOT_STARTED`, `IN_PROGRESS`, `NEEDS_REVIEW`, `UNDERSTOOD`) is derived from its rows: a `NOT_DEMONSTRATED` answer opens a gap, and the concept stays `NEEDS_REVIEW` until a `DEMONSTRATED` answer in that gap's own follow-up chain closes it.
 - `LEARNING_QUEUE.md` section B is the only record of learning debt. Debt closes only when a `DEMONSTRATED` answer refers to it.
 - An answer is credited only if it is your message in this session's Claude Code transcript, sent after the lesson and question were delivered, and classified as an answer.
 - Work Mode records go through one writer, `scripts/sitl_learning.py`: one command is one validated transaction. It refuses (`BLOCKED`) instead of guessing.

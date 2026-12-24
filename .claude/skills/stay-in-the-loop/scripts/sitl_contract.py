@@ -118,6 +118,62 @@ def event_concepts(root, debts, event_id):
     return names
 
 
+LINK_NOTE = re.compile(r"follow_up_of: (UA-\S+|-)$")
+
+
+def question_links(attempts, links):
+    """{question: the question it follows up, or '-' for none}. Questions of old records are absent.
+
+    A Work Mode question has its link on the QUESTION event (links), any other question in its row's note. The log is
+    append-only: a question without a link after the first marked one (UA-... or '-') is not old and counts as '-'.
+    """
+    out, marked = {}, False
+    for a in attempts:
+        if a["answer_to"] == "-":
+            note = LINK_NOTE.match(a["note"])
+            ref = links.get(a["attempt_id"]) or (note and note[1])
+            marked = marked or bool(ref)
+            if ref or marked:
+                out[a["attempt_id"]] = ref or "-"
+    return out
+
+
+def open_gaps(attempts, concept, links=None):
+    """Questions of the concept whose NOT_DEMONSTRATED gap is open (UNDERSTANDING_LOG_TEMPLATE status, TEACHING_ENGINE §8.5).
+
+    links = follow_up_of of the QUESTION events, completed by question_links. A gap closes only by a DEMONSTRATED answer to
+    a question whose link chain reaches it, so '-' closes nothing. Old records only: a question without a link closes a
+    gap assessed before it was asked.
+    """
+    links = question_links(attempts, links or {})
+    rs = [a for a in attempts if a["concept"] == concept]
+    pos = {a["attempt_id"]: i for i, a in enumerate(rs)}
+    answer = {}
+    for i, a in enumerate(rs):
+        if a["answer_to"] != "-":
+            answer.setdefault(a["answer_to"], (i, a["outcome"]))
+
+    def chain(q):
+        seen = []
+        while q and q not in seen:
+            seen.append(q)
+            q = links.get(q)
+        return seen
+
+    def closed(g):
+        return any(o == "DEMONSTRATED" and (g in chain(q) if q in links else pos.get(q, -1) > answer[g][0])
+                   for q, (_, o) in answer.items())
+
+    return [g for g, (_, o) in answer.items() if o == "NOT_DEMONSTRATED" and not closed(g)]
+
+
+def late_bound(q, a, debts):
+    """NF-1: a DEMONSTRATED answer to a question not bound to a debt may carry the debt it resolved (07 P-29 exception)."""
+    d = next((d for d in debts if d["debt_id"] == a["subject_ref"]), None)
+    return (a["outcome"] == "DEMONSTRATED" and not q["subject_ref"].startswith("KD-") and d is not None
+            and d.get("resolution_ref") == a["attempt_id"])
+
+
 class Contract:
     """Rules from templates/UNDERSTANDING_LOG_TEMPLATE.md and templates/LEARNING_QUEUE_TEMPLATE.md."""
 
@@ -141,9 +197,11 @@ class Contract:
         q = (skill / "templates" / "LEARNING_QUEUE_TEMPLATE.md").read_text(encoding="utf-8")
         self.debt_cols = table(q, DEBT_HEAD, "debt_id")[1]
 
-    def understanding(self, attempts, concept):
+    def understanding(self, attempts, concept, links=None):
         rs = [a for a in attempts if a["concept"] == concept]
         done = [a for a in rs if a["answer_to"] != "-"]
+        if open_gaps(attempts, concept, links):
+            return self.status["NOT_DEMONSTRATED"]
         return self.status[done[-1]["outcome"] if done else ("PENDING" if rs else None)]
 
     def attempt_errors(self, attempts, debts):
@@ -155,7 +213,7 @@ class Contract:
                 bad.append(a["attempt_id"])
             elif a["subject_ref"].startswith("KD-") and kd.get(a["subject_ref"]) != a["concept"]:
                 bad.append(a["attempt_id"])
-            elif q and q["subject_ref"] != a["subject_ref"]:
+            elif q and q["subject_ref"] != a["subject_ref"] and not late_bound(q, a, debts):
                 bad.append(a["attempt_id"])
             elif a["outcome"] == "PENDING" and a["answer_to"] != "-":
                 bad.append(a["attempt_id"])
@@ -165,15 +223,15 @@ class Contract:
             seen[a["attempt_id"]] = a
         return bad
 
-    def errors(self, attempts, debts, prev_debts):
-        """Candidate state checks. Returns sorted list of failing codes."""
+    def errors(self, attempts, debts, prev_debts, links=None):
+        """Candidate state checks; links = follow_up_of of the QUESTION events. Returns sorted list of failing codes."""
         f = set()
         if self.attempt_errors(attempts, debts):
             f.add("P-29")
         ua = {a["attempt_id"]: a for a in attempts}
         prev = {d["debt_id"]: d for d in prev_debts}
         for d in debts:
-            if d["debt_status"] == "OPEN" and self.understanding(attempts, d["concept"]) == "UNDERSTOOD":
+            if d["debt_status"] == "OPEN" and self.understanding(attempts, d["concept"], links) == "UNDERSTOOD":
                 f.add("P-30")
             ref = d.get("resolution_ref", "-")
             if d["debt_status"] == "RESOLVED" and ref.startswith("LE-"):
