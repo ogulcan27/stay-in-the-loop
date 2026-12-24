@@ -13,6 +13,7 @@ def noop(skill, check):
     """A completed no-op consumes its approval without a revision; a later revision needs fresh approval."""
     fx = Fx(skill)
     ws = fx.start()
+    fx.teach(ws, "LRU Cache")
     fx.ask(ws, "LRU Cache", "-")
     approve(fx, ws, "Adaptive Learning'i güncelle.", "2099-01-02T00:00:00Z")
     check("FN1 revision 1 written", write_note(fx, ws)[1]["revision"], "1")

@@ -183,7 +183,7 @@ Kapsam: Personal library yalnız registry + işlemdeki Home + ilgili map ile kon
 | P-26 | Dolu Concept Home content section'ında `Provenance:` etiketi yok veya label bilinmiyor | FAIL | Write yok. |
 | P-27 | Experience Note claim `VERIFIED` ve ref yok, veya claim status kaynak event'ten güçlü | FAIL | Write yok. |
 | P-28 | Project pointer (`Home Mode: PERSONAL`) L0–L4 theory section'ı taşıyor (promotion sonrası duplicate theory) | FAIL | Write yok. |
-| P-29 | `UNDERSTANDING_LOG`: duplicate `attempt_id`, geçersiz `outcome`, `answer_to` aynı concept'in `PENDING` satırı değil, `PENDING` satırında `answer_to` dolu, değerlendirme satırında `learner_evidence` boş, değerlendirme satırının `subject_ref`'i sorusununkinden farklı, veya `KD-` `subject_ref` var olmayan ya da başka concept'in debt'ini gösteriyor | FAIL | Write yok. |
+| P-29 | `UNDERSTANDING_LOG`: duplicate `attempt_id`, geçersiz `outcome`, `answer_to` aynı concept'in `PENDING` satırı değil, `PENDING` satırında `answer_to` dolu, değerlendirme satırında `learner_evidence` boş, yeni soru satırı takip bağı taşımıyor (`follow_up_of`: Work Mode'da `QUESTION` kaydı, diğer durumda `note`; önceki durumda var olan satır hariç), değerlendirme satırının `subject_ref`'i sorusununkinden farklı (istisna: debt'e bağlı olmayan sorunun, o debt'i kapatan `DEMONSTRATED` satırı), veya `KD-` `subject_ref` var olmayan ya da başka concept'in debt'ini gösteriyor | FAIL | Write yok. |
 | P-30 | `OPEN` debt'in concept'i `UNDERSTANDING_LOG`'a göre `UNDERSTOOD` | FAIL | Write yok. |
 | P-31 | Candidate write `LE-` ref ile `RESOLVED` debt üretiyor (önceki durumda aynı satır aynı ref ile `RESOLVED` değil) | FAIL | Write yok. |
 

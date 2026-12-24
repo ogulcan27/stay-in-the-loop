@@ -641,7 +641,9 @@ Debt yalnız öğrenenin gösterdiği anlamayla kapanır. İçerik üretimi debt
 3. Satırın `concept` değeri debt `concept` ile aynı.
 4. Satırın `subject_ref` değeri debt `debt_id` ile aynı.
 
-`DEMONSTRATED` satırı ve `subject_ref` ile bağlı `OPEN` debt'in `RESOLVED` geçişi aynı transaction içinde yazılır. Başka debt kapanmaz. `OPEN` debt'in concept'i `UNDERSTOOD` olamaz (`07` P-30).
+Kavramı `UNDERSTOOD` yapan `DEMONSTRATED` satırı ve `subject_ref` ile bağlı `OPEN` debt'in `RESOLVED` geçişi aynı transaction içinde yazılır. Açık gap kaldıkça (`templates/UNDERSTANDING_LOG_TEMPLATE.md`, derived status) debt `OPEN` kalır. Başka debt kapanmaz. `OPEN` debt'in concept'i `UNDERSTOOD` olamaz (`07` P-30).
+
+Yeni soru satırı takip bağını taşır: Work Mode'da `QUESTION` kaydında, diğer durumda satırın `note` alanında (`templates/UNDERSTANDING_LOG_TEMPLATE.md`). Bağsız soru `follow_up_of: -` yazar ve hiçbir gap'i kapatmaz (`07` P-29).
 
 ### 20.2 DISMISSED
 

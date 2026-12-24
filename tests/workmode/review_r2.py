@@ -106,27 +106,38 @@ def f02(skill, check):
     ws = fx.start()
     concept_file(fx, "CH-bbbb0001", "Bloom Filter", aliases="approximate set")
     concept_file(fx, "CH-bbbb0002", "Bloom Filter", status="MERGED")
+    fx.teach(ws, "Bloom Filter")
     rc, out = fx.ask(ws, "Bloom Filter", "CH-bbbb0001")
     check("F02 one ACTIVE + one MERGED identity: valid CH binding kept", (rc, out["subject_ref"]), (0, "CH-bbbb0001"))
-    check("F02 MERGED identity cannot be a subject", fx.ask(ws, "Bloom Filter", "CH-bbbb0002")[0], 2)
+    q2 = "Why can a Bloom filter report a false 'yes' but never a false 'no'?"  # a new question: the first one is recorded
+    fx.teach(ws, "Bloom Filter", question=q2)
+    rc, out = fx.ask(ws, "Bloom Filter", "CH-bbbb0002", question=q2)
+    check("F02 MERGED identity cannot be a subject", (rc, "is not an ACTIVE concept identity" in reason(out)), (2, True))
     rc, out = fx.ask(ws, "Approximate Set", "-")
     check("F02 concept name = alias of another identity -> BLOCKED (P-06)", (rc, "P-06" in reason(out)), (2, True))
     pass_event(fx, "LE-LP01-01")
+    fx.teach(ws, "Rate Limiter")
     rc, out = fx.ask(ws, "Rate Limiter", "LE-LP01-01")
     check("F02 historical LE not linked to the concept -> BLOCKED", rc, 2)
     concept_file(fx, "CH-bbbb0003", "Rate Limiter", appearances="LE-LP01-01")
+    fx.teach(ws, "Rate Limiter")
     check("F02 historical LE linked by its Concept Home -> accepted", fx.ask(ws, "Rate Limiter", "LE-LP01-01")[0], 0)
+    fx.teach(ws, "Token Bucket")
     check("F02 unknown LE -> BLOCKED", fx.ask(ws, "Token Bucket", "LE-LP01-99")[0], 2)
+    fx.teach(ws, "Token Bucket")
     check("F02 non-debt attempt without subject kept", fx.ask(ws, "Token Bucket", "-")[0], 0)
     le, kd = fx.debt_for(ws, "Sliding Window")
+    fx.teach(ws, "Sliding Window")
     check("F02 valid KD binding kept", fx.ask(ws, "Sliding Window", "auto")[1]["subject_ref"], kd)
     home = fx.proj / "docs/learning/concepts/CH-bbbb0004.md"
     concept_file(fx, "CH-bbbb0004", "Leaky Bucket")
     rows = "\n## Project Appearances\n\n| project_id | project_name | event_id | learning_pass_id | experience_id | date |\n|---|---|---|---|---|---|\n"
     home.write_text(home.read_text(encoding="utf-8") + rows + "| PRJ-other | other | LE-LP01-02 | LP-01 | - | 2099-01-01 |\n", encoding="utf-8")
     pass_event(fx, "LE-LP01-02")
+    fx.teach(ws, "Leaky Bucket")
     check("F02 Concept Home appearance of another project does not link the LE", fx.ask(ws, "Leaky Bucket", "LE-LP01-02")[0], 2)
     home.write_text(home.read_text(encoding="utf-8") + "| PRJ-0000test | test | LE-LP01-02 | LP-01 | - | 2099-01-01 |\n", encoding="utf-8")
+    fx.teach(ws, "Leaky Bucket")
     check("F02 Concept Home appearance of this project links the LE", fx.ask(ws, "Leaky Bucket", "LE-LP01-02")[0], 0)
     fx.close()
 
@@ -140,12 +151,14 @@ def f02(skill, check):
     cfg = fx.proj / "docs/learning/state/LEARNING_CONFIG.md"
     cfg.write_text(cfg.read_text(encoding="utf-8") + f"personal_library_path: {lib.as_posix()}\n", encoding="utf-8")
     concept_file(fx, "CH-cccc0001", "Thundering Herd")  # pointer label not yet refreshed after a rename (06 P-24)
+    fx.teach(ws, "Cache Stampede")
     check("F02 renamed concept: registry name binds the CH", fx.ask(ws, "Cache Stampede", "CH-cccc0001")[0], 0)
     check("F02 renamed concept: old label is an alias, not a second identity", fx.ask(ws, "Thundering Herd", "CH-cccc0001")[0], 2)
     fx.close()
 
     fx = Fx(skill)
     ws1 = fx.start()
+    fx.teach(ws1, "LRU Cache")
     q = fx.ask(ws1, "LRU Cache", "-")[1]["attempt"]
     fx.w("work", "stop", "--session", ws1, "--reason", "done")
     ws2 = fx.start(cs=CS2)
@@ -159,6 +172,7 @@ def f03(skill, check):
     """F-03: an approved update reflects the current derived status and debt; SUPPLEMENTARY needs a source."""
     fx = Fx(skill)
     ws = fx.start()
+    fx.teach(ws, "LRU Cache")
     q = fx.ask(ws, "LRU Cache", "-")[1]["attempt"]
     approve(fx, ws, "Adaptive Learning'i güncelle.", "2099-01-02T00:00:00Z")
     write_note(fx, ws)
@@ -176,6 +190,7 @@ def f03(skill, check):
     check("F03 note generation leaves authoritative state unchanged", fx.state_bytes(), state)
     approve(fx, ws, "Update the learning notes.", "2099-01-05T00:00:00Z")
     check("F03 unchanged body and status -> legitimate no-op", write_note(fx, ws)[1]["status"], "UNCHANGED_NO_OP")
+    fx.teach(ws, "Write-through Cache")
     fx.ask(ws, "Write-through Cache", "-")
     approve(fx, ws, "Adaptive Learning'i güncelle.", "2099-01-06T00:00:00Z")
     write_note(fx, ws)
@@ -196,6 +211,7 @@ def f03(skill, check):
 
     fx = Fx(skill)
     ws = fx.start()
+    fx.teach(ws, "LRU Cache")
     q = fx.ask(ws, "LRU Cache", "-")[1]["attempt"]
     approve(fx, ws, "Adaptive Learning'i güncelle.", "2099-01-02T00:00:00Z")
     write_note(fx, ws)

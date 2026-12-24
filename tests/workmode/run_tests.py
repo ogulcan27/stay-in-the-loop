@@ -93,10 +93,12 @@ before = fx.snapshot()
 rc, out = fx.hook({"session_id": CS, "prompt": "next task"})
 ctx = json.loads(out)["hookSpecificOutput"]["additionalContext"] if out else ""
 check("B active session -> reminder with session id", (rc, ws in ctx, "WORK MODE ACTIVE" in ctx), (0, True, True))
-check("B reminder names writer and amml reference", ("sitl_learning.py" in ctx, "references/amml/WORK_MODE.md" in ctx), (True, True))
+check("B reminder names writer and amml references", ("sitl_learning.py" in ctx, "references/amml/WORK_MODE.md" in ctx, "references/amml/TEACHING_ENGINE.md" in ctx), (True, True, True))
+check("B reminder names prerequisite discovery and forbids asking what to learn (CLS-27)", ("TEACHING_ENGINE §4.1-4.2" in ctx, "never ask the learner what to learn next" in ctx), (True, True))
 check("B hook is read-only", fx.snapshot(), before)
 check("B other Claude session -> silent", fx.hook({"session_id": CS2})[1], "")
 check("B garbage input -> exit 0", fx.hook(None, raw="{not json")[0], 0)
+fx.teach(ws, "Cache")
 fx.ask(ws, "Cache", "-")
 check("B reminder lists open question", "UA-" in json.loads(fx.hook({"session_id": CS})[1])["hookSpecificOutput"]["additionalContext"], True)
 fx.w("work", "stop", "--session", ws, "--reason", "x")
@@ -123,6 +125,7 @@ fx = Fx(SKILL)
 ws = fx.start()
 le, kd = fx.debt_for(ws)
 check("C debt id from session (X-6)", (le, kd), (f"LE-{ws}-01", f"KD-{ws}-01"))
+fx.teach(ws)
 rc, q = fx.ask(ws)
 check("C auto subject binds the OPEN debt", (rc, q["subject_ref"]), (0, kd))
 fx.say("assistant", "Which entry does an LRU cache evict first?")
@@ -139,13 +142,14 @@ check("C duplicate retry changes no byte", fx.snapshot(), before)
 check("C reassessing an answered question -> BLOCKED", fx.assess(ws, q["attempt"], "least recently used", "NOT_DEMONSTRATED")[0], 2)
 rc, out = fx.ask(ws)
 check("C UNDERSTOOD concept is not asked again", (rc, "UNDERSTOOD" in out["reason"]), (2, True))
-check("C optional probe allowed", fx.ask(ws, "LRU Cache", "-", "--probe")[0], 0)
+check("C optional probe allowed", fx.ask(ws, "LRU Cache", "-", "--probe", question="Which key goes first in a new cache?")[0], 0)
 fx.close()
 
 # Test C2 - evidence that is not credited (state bytes unchanged)
 fx = Fx(SKILL)
 ws = fx.start()
 le, kd = fx.debt_for(ws)
+fx.teach(ws)
 ua = fx.ask(ws)[1]["attempt"]
 fx.say("assistant", "Hint: " + ANSWER)
 fx.say("user", "I think it is about time.", ts=BEFORE)
@@ -172,11 +176,14 @@ fx.close()
 fx = Fx(SKILL)
 ws = fx.start()
 le, kd = fx.debt_for(ws, "Write-Ahead Log", "THEORY")
+fx.teach(ws, "Write-Ahead Log")
 ua = fx.ask(ws, "Write-Ahead Log")[1]["attempt"]
 fx.say("user", "It writes the data file first and logs later.")
-rc, out = fx.assess(ws, ua, "writes the data file first", "NOT_DEMONSTRATED", "REASONING", "--note", "order reversed: log first")
+rc, out = fx.assess(ws, ua, "writes the data file first", "NOT_DEMONSTRATED", "REASONING", "--note", "Yanlış: yazma sırası ters")
 check("C3 incorrect answer -> NEEDS_REVIEW, debt OPEN", (rc, out["status"], debt_row(fx, kd)[7]), (0, "NEEDS_REVIEW", "OPEN"))
-ua2 = fx.ask(ws, "Write-Ahead Log")[1]["attempt"]
+Q2 = "What happens if the process dies right after the log append?"  # a reassessment asks a new question, linked to ua
+fx.teach(ws, "Write-Ahead Log", "ENGINEERING", "L1", "--follow-up", ua, question=Q2)
+ua2 = fx.ask(ws, "Write-Ahead Log", "auto", "--follow-up", ua, question=Q2)[1]["attempt"]
 fx.say("user", "If the process dies after the log append, recovery replays the log, so the change is not lost.", ts="2099-01-02T00:00:00Z")
 rc, out = fx.assess(ws, ua2, "recovery replays the log", "DEMONSTRATED", "PREDICTION")
 check("C3 repaired reassessment -> UNDERSTOOD, debt RESOLVED", (rc, out["status"], debt_row(fx, kd)[7]), (0, "UNDERSTOOD", "RESOLVED"))
@@ -185,6 +192,7 @@ fx.close()
 # Test C3b - message sent while Claude was working (transcript attachment queued_command, runtime finding)
 fx = Fx(SKILL)
 ws = fx.start()
+fx.teach(ws, "LRU Cache")
 ua = fx.ask(ws, "LRU Cache", "-")[1]["attempt"]
 fx.attach("queued_command", prompt="Early guess: it evicts the newest key.", ts=BEFORE)
 fx.attach("file", filename="notes.md", content="The least recently used key is evicted from the front.")
@@ -201,15 +209,21 @@ fx = Fx(SKILL)
 ws = fx.start()
 le, kd = fx.debt_for(ws)
 le2, kd2 = fx.debt_for(ws, "Consistent Hashing", "SYSTEM_DESIGN")
+fx.teach(ws, "LRU Cache")
 check("C4 '-' subject with OPEN debt -> BLOCKED (P-30)", fx.ask(ws, "LRU Cache", "-")[0], 2)
+fx.teach(ws, "LRU Cache")
 rc, out = fx.ask(ws, "LRU Cache", kd2)
 check("C4 KD of another concept -> BLOCKED by the binding check", (rc, "is not a debt of concept" in out["reason"]), (2, True))
 check("C4 nothing written for the refused question", (fx.proj / UALOG).exists(), False)
+fx.teach(ws, "Queue")
 check("C4 LE of another concept -> BLOCKED", fx.ask(ws, "Queue", le2)[0], 2)
+fx.teach(ws, "Queue")
 check("C4 unknown CH -> BLOCKED", fx.ask(ws, "Queue", "CH-00000001")[0], 2)
 (fx.proj / "docs/learning/concepts").mkdir(parents=True)
 (fx.proj / "docs/learning/concepts/CH-00000001.md").write_text("# Concept Pointer\n\nCanonical Name: Queue\n", encoding="utf-8")
+fx.teach(ws, "Queue")
 check("C4 CH with matching Canonical Name -> bound", fx.ask(ws, "Queue", "CH-00000001")[1].get("subject_ref"), "CH-00000001")
+fx.teach(ws, "Stack")
 check("C4 CH with other Canonical Name -> BLOCKED", fx.ask(ws, "Stack", "CH-00000001")[0], 2)
 rc, out = fx.ask(ws, "lru cache", "-")
 check("C4 same name in other form -> AMBIGUOUS, no merge", (rc, "AMBIGUOUS" in out["reason"]), (2, True))
@@ -227,8 +241,6 @@ check("C5 owned type cannot be forged", fx.w("event", "--session", ws, "--type",
 check("C5 unknown type -> BLOCKED", fx.w("event", "--session", ws, "--type", "CHAT", "--text", "x")[0], 2)
 check("C5 secret -> BLOCKED", fx.w("event", "--session", ws, "--type", "ARTIFACT", "--text", "api_key=abcdef123456")[0], 2)
 check("C5 large block -> BLOCKED", fx.w("event", "--session", ws, "--type", "ARTIFACT", "--text", "x" * 2001)[0], 2)
-check("C5 teaching event with domain", fx.w("event", "--session", ws, "--type", "TEACHING", "--domain", "SYSTEM_DESIGN",
-      "--concept", "Cache", "--text", "cache-aside vs write-through")[0], 0)
 fx.close()
 
 # Test C6 - legacy records and P-31
@@ -240,6 +252,7 @@ q = q.replace(head, head + "\n" + legacy, 1)
 fx = Fx(SKILL, queue_text=q)
 ws = fx.start()
 fx.debt_for(ws)
+fx.teach(ws)
 ua = fx.ask(ws)[1]["attempt"]
 fx.say("user", ANSWER)
 fx.assess(ws, ua, "least recently used entry is evicted first")
@@ -286,6 +299,7 @@ for point in ("after_journal", "after_file_1", "after_file_2"):
     fx = Fx(SKILL)
     ws = fx.start()
     le, kd = fx.debt_for(ws)
+    fx.teach(ws)
     ua_q = fx.ask(ws)[1]["attempt"]
     fx.say("user", ANSWER)
     pre = fx.state_bytes()
@@ -339,6 +353,7 @@ fx.close()
 fx = Fx(SKILL)
 ws = fx.start()
 le, kd = fx.debt_for(ws)
+fx.teach(ws)
 ua_q = fx.ask(ws)[1]["attempt"]
 fx.say("user", "I am not sure, maybe it removes the newest entry.")
 fx.assess(ws, ua_q, "maybe it removes the newest entry", "NOT_DEMONSTRATED", "PREDICTION", "--note", "newest vs least recent")
@@ -418,6 +433,20 @@ import review_r2  # noqa: E402
 review_r2.run(SKILL, check)
 import review_final  # noqa: E402
 review_final.run(SKILL, check)
+
+# CLS-27 plain-text teaching flow: plan, rule T delivery, reply classification, unanswered questions, history
+import plain_text  # noqa: E402
+plain_text.run(SKILL, check)
+
+# R3 assessment completeness on CLS-27: repeat guard, self-report, NOT_DEMONSTRATED note, follow-up links, DEFER paths
+import assessment_completeness  # noqa: E402
+assessment_completeness.run(SKILL, check)
+import gap_chains  # noqa: E402
+gap_chains.run(SKILL, check)
+import nf1_deferral  # noqa: E402
+nf1_deferral.run(SKILL, check)
+import record_links  # noqa: E402
+record_links.run(SKILL, check)
 
 # Extra - final integrity accepts work-session debt origin (X-6)
 use("phase3", "phase4", "phase5", "integration")

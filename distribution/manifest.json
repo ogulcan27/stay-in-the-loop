@@ -34,11 +34,11 @@
                   },
                   {
                       "path":  "references/06_KNOWLEDGE_PERSISTENCE.md",
-                      "sha256":  "016bd375a7759253f6eb38632b554548004a830303ec0e40995756abf43bd545"
+                      "sha256":  "52695242a60b99e1b45287874bce853da038e6af0f4d5ef15957da8b22394224"
                   },
                   {
                       "path":  "references/07_INTEGRITY_CHECKS.md",
-                      "sha256":  "b22e7a01c7ba15aeac75b7bc1142b88701ef7757b20494ba0eac93e435852a3b"
+                      "sha256":  "83fdbfd130ef6ff94bbd8aaaefc3e7744bb82b5adf84bf61025ea59724384b41"
                   },
                   {
                       "path":  "references/08_HUMAN_SYNC_STATE.md",
@@ -54,35 +54,35 @@
                   },
                   {
                       "path":  "references/amml/TEACHING_ENGINE.md",
-                      "sha256":  "3fe1d7fc641f9aa325c118b31c143c1fc8b1a4bdfe88b8e9858b83c969ab87d6"
+                      "sha256":  "b6bc4fa721ff2fac0a2658040ceb3d924730a55836a8f025270e740462014624"
                   },
                   {
                       "path":  "references/amml/WORK_MODE.md",
-                      "sha256":  "6b9c31237bb6ee224b7b4f10fd24402aea97ce454ec65fde000fb863928ef5eb"
+                      "sha256":  "ec07fb49bf003c2f152909192b2eff0eed3229639924f436c7c10d8997c97cfc"
                   },
                   {
                       "path":  "scripts/sitl_contract.py",
-                      "sha256":  "5b4e36c7921f7d5c10f6bf780c8616b0980660e3a854c8330c829920839ce97e"
+                      "sha256":  "9a0be8e2ae934f5095c7e0872f129ed0cb331adf055db8825fa5a70402063a28"
                   },
                   {
                       "path":  "scripts/sitl_learning.py",
-                      "sha256":  "ae7045823b4e7f69b35f170b983ce9e477bbf755b19a4c0e7ff8171ad2d24340"
+                      "sha256":  "c8da6b692bff0c38b8ce0009fb4e2ab14067e8b24cf0591272c12616a2cf64a2"
                   },
                   {
                       "path":  "scripts/sitl_notes.py",
-                      "sha256":  "4831dcebfb88132d8d57caf889a9664dbb9ae139b4022614b8c85a6752b73eaa"
+                      "sha256":  "56b2a779ee5963f64ef654bc8b7000d6b2c0f52cbdf62ec9bed8675639dfd0fb"
                   },
                   {
                       "path":  "scripts/sitl_session.py",
-                      "sha256":  "f96317e593f462adc8a8da87fe8c3ebcc4c5ade627b4344809b69423045eb47d"
+                      "sha256":  "248aebdb482cb1c66e4b290c3a9689ffc4fecb1028e2d2b4c859aeb48b58201d"
                   },
                   {
                       "path":  "scripts/sitl_store.py",
-                      "sha256":  "178436039533721a1344efc775e91b7e4639e1259a2effa9b35dae815505ab85"
+                      "sha256":  "4e3f116ee88fcc484302f74afc454de7cc8b26dd3e33bac4c9641109b545f6b3"
                   },
                   {
                       "path":  "scripts/work_mode_hook.py",
-                      "sha256":  "c93a204730fb00aeb9d5b6f385c932f9c87ce877b1232a4c818bf02453c47f1e"
+                      "sha256":  "882928bdca8d7da5b1f25050142d36ce518f44a489d226d5d6fdb68a5dddc2be"
                   },
                   {
                       "path":  "templates/ADAPTIVE_LEARNING_TEMPLATE.md",
@@ -174,11 +174,11 @@
                   },
                   {
                       "path":  "templates/UNDERSTANDING_LOG_TEMPLATE.md",
-                      "sha256":  "5be042e3356261c93900305373e1cfa489e047e42c87e837f23941aed92dc1c2"
+                      "sha256":  "ec961b108aa118628783c67ee32263935837e2212fed0a7ae8ab46feed5198cd"
                   },
                   {
                       "path":  "templates/WORK_SESSION_LOG_TEMPLATE.md",
-                      "sha256":  "67ef5a4487b6e43f637a843cd1b8395cb486e5f8125cc1140a5467e57373dfa2"
+                      "sha256":  "53a0a534a2f5c278dad79de261c926c0dfeec8a0fae1c3085fe3511c26c9eb03"
                   },
                   {
                       "path":  "ula/CONTENT_BUILDER.md",

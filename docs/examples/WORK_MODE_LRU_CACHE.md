@@ -6,7 +6,7 @@ This page shows the files one Work Mode session produced.
 >
 > **Sanitized.** The Claude Code session id is replaced with `<claude-session-id>`. Nothing else is changed. The skill writes learning content in Turkish with English technical terms; English translations are given below each Turkish excerpt.
 >
-> **Format note.** The run used an earlier review round of the writer. The current writer adds a `change` column (`BODY`, `STATUS`, `BODY+STATUS`) to the `Revisions` table and writes a `NOTE_UNCHANGED` event when an approved update changes nothing.
+> **Format note.** The run used an earlier review round of the writer. The current writer adds a `change` column (`BODY`, `STATUS`, `BODY+STATUS`) to the `Revisions` table and writes a `NOTE_UNCHANGED` event when an approved update changes nothing. The run also predates verified teaching delivery (CLS-27): the current writer first records a `LESSON_PLANNED` plan, writes `TEACHING` and `QUESTION` only after the lesson was delivered and the learner replied (with `delivered_at` and a verbatim lesson excerpt as `evidence`), and records a `REPLY` classification before each assessment.
 
 ## The conversation
 
@@ -143,7 +143,7 @@ The only record of demonstrated understanding. A status is derived from its rows
 | UA-20261203-01 | LRU recency order | - | - | PENDING |
 | UA-20261203-02 | LRU recency order | UA-20261203-01 | Explains that move_to_end marks most recent and front eviction then removes least recent in O(1) | NOT_DEMONSTRATED |
 
-Some columns are left out. Derived status: `NEEDS_REVIEW`. A later `DEMONSTRATED` row would make it `UNDERSTOOD`.
+Some columns are left out. Derived status: `NEEDS_REVIEW`. A `DEMONSTRATED` answer to a follow-up of this question would make it `UNDERSTOOD`.
 
 ### `docs/learning/state/LEARNING_QUEUE.md` §B (authority for learning debt)
 

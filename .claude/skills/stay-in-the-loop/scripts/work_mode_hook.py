@@ -29,11 +29,17 @@ def active_session(root, claude_session):
 
 
 def reminder(ws, root, text):
-    answered = {e.get("answer_to") for e in ss.events(text) if e["type"] == "ASSESSMENT"}
-    pending = [e["attempt"] for e in ss.events(text) if e["type"] == "QUESTION" and e["attempt"] not in answered]
+    evs = ss.events(text)
+    answered = {e.get("answer_to") for e in evs if e["type"] == "ASSESSMENT"}
+    pending = [e["attempt"] for e in evs if e["type"] == "QUESTION" and e["attempt"] not in answered]
+    plans = [e for e in evs if e["type"] == "LESSON_PLANNED"]
+    if plans and plans[-1]["id"] not in {e.get("lesson") for e in evs}:
+        pending.append(f"{plans[-1]['id']} (lesson, delivery not recorded: classify the next learner message with respond)")
     writer = (SCRIPTS / "sitl_learning.py").as_posix()
     return (f"STAY IN THE LOOP WORK MODE ACTIVE: session {ws}, project {Path(root).as_posix()}. "
-            f"Follow references/amml/WORK_MODE.md of the stay-in-the-loop skill (re-read it after compaction). "
+            f"Follow references/amml/WORK_MODE.md and references/amml/TEACHING_ENGINE.md of the stay-in-the-loop skill "
+            f"(re-read both after compaction). Before each knowledge-dependent step, decide its prerequisites and whether to "
+            f"teach now or defer (TEACHING_ENGINE §4.1-4.2); never ask the learner what to learn next. "
             f"Writer: uv run --no-project python \"{writer}\" <command> --project \"{Path(root).as_posix()}\" "
             f"--session {ws} --claude-session <this session id>. "
             f"Open questions: {', '.join(pending) or 'none'}. Learner replies are not work authorization.")
